@@ -3,6 +3,10 @@ name: EQApp Manual Unsigned IPA Build
 on:
   workflow_dispatch:
 
+concurrency:
+  group: eqapp-unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
