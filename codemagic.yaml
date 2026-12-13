@@ -34,9 +34,11 @@ workflows:
           python3 "$CM_BUILD_DIR/scripts/patch_share_extension.py"
           python3 "$CM_BUILD_DIR/scripts/patch_xcode_compat.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v28.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_v28.py"
           grep -q 'CFBundleShortVersionString: "2.8"' project.yml
           grep -q 'CFBundleVersion: "28"' project.yml
           test -s Tests/StereoGraphicEQPresetTests.swift
+          test -s Tests/ChannelMatrixTests.swift
           test -s Tests/ChannelMatrixTests.swift
 
       - name: Install XcodeGen and generate Xcode project
@@ -78,19 +80,22 @@ workflows:
           rm -rf "$CM_BUILD_DIR/UnsignedPayload" "$CM_BUILD_DIR/EQApp-Unsigned-v2.8.ipa"
           mkdir -p "$PAYLOAD"
           ditto "$APP_PATH" "$PAYLOAD/EQApp.app"
-          (cd "$CM_BUILD_DIR/UnsignedPayload" && /usr/bin/zip -qry "$CM_BUILD_DIR/EQApp-Unsigned.ipa" Payload)
-          test -s "$CM_BUILD_DIR/EQApp-Unsigned.ipa"
-          unzip -tq "$CM_BUILD_DIR/EQApp-Unsigned.ipa"
-          ENTRY="$(unzip -Z1 "$CM_BUILD_DIR/EQApp-Unsigned.ipa" | grep -m1 '^Payload/EQApp.app/Info.plist$')"
+          (cd "$CM_BUILD_DIR/UnsignedPayload" && /usr/bin/zip -qry "$CM_BUILD_DIR/EQApp-Unsigned-v2.8.ipa" Payload)
+          test -s "$CM_BUILD_DIR/EQApp-Unsigned-v2.8.ipa"
+          unzip -tq "$CM_BUILD_DIR/EQApp-Unsigned-v2.8.ipa"
+          ENTRY="$(unzip -Z1 "$CM_BUILD_DIR/EQApp-Unsigned-v2.8.ipa" | grep -m1 '^Payload/EQApp.app/Info.plist$')"
           test "$ENTRY" = "Payload/EQApp.app/Info.plist"
-          unzip -p "$CM_BUILD_DIR/EQApp-Unsigned.ipa" Payload/EQApp.app/Info.plist > "$CM_BUILD_DIR/IPA-Info.plist"
+          unzip -p "$CM_BUILD_DIR/EQApp-Unsigned-v2.8.ipa" Payload/EQApp.app/Info.plist > "$CM_BUILD_DIR/IPA-Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$CM_BUILD_DIR/IPA-Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$CM_BUILD_DIR/IPA-Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$CM_BUILD_DIR/IPA-Info.plist"
-          echo "Unsigned IPA package validated: $CM_BUILD_DIR/EQApp-Unsigned.ipa"
+          EXT_PATH="$(find "$PAYLOAD/EQApp.app/PlugIns" -maxdepth 1 -type d -name '*.appex' -print -quit)"
+          test -n "$EXT_PATH"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$EXT_PATH/Info.plist")" = "com.eqapp.player.taeiiz.ShareExtension"
+          echo "Unsigned IPA package validated: $CM_BUILD_DIR/EQApp-Unsigned-v2.8.ipa"
 
     artifacts:
-      - EQApp-Unsigned.ipa
+      - EQApp-Unsigned-v2.8.ipa
       - /tmp/xcodebuild_logs/*.log
       - $CM_BUILD_DIR/DerivedData-Unsigned/Build/Products/Release-iphoneos/EQApp.app
   eqapp-simulator-tests:
@@ -126,9 +131,11 @@ workflows:
           python3 "$CM_BUILD_DIR/scripts/patch_v26.py"
           python3 "$CM_BUILD_DIR/scripts/patch_share_extension.py"
           python3 "$CM_BUILD_DIR/scripts/patch_xcode_compat.py"
-          grep -q 'CFBundleShortVersionString: "2.7"' project.yml
-          grep -q 'CFBundleVersion: "27"' project.yml
+          python3 "$CM_BUILD_DIR/scripts/patch_v28.py"
+          grep -q 'CFBundleShortVersionString: "2.8"' project.yml
+          grep -q 'CFBundleVersion: "28"' project.yml
           test -s Tests/StereoGraphicEQPresetTests.swift
+          test -s Tests/ChannelMatrixTests.swift
 
       - name: Install XcodeGen and generate project
         script: |
