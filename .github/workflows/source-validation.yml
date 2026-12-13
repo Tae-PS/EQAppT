@@ -15,7 +15,7 @@ on:
       - "scripts/patch_v26.py"
       - "scripts/patch_share_extension.py"
       - "scripts/patch_xcode_compat.py"
-      - ".github/workflows/source-validation.yml"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
@@ -52,7 +52,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          ruby -e 'require "yaml"; YAML.load_file("codemagic.yaml"); puts "codemagic.yaml syntax is valid."'
+          ruby -e 'require "yaml"; Dir.glob(".github/workflows/*.{yml,yaml}").each { |f| YAML.load_file(f); puts "#{f} syntax is valid." }; YAML.load_file("codemagic.yaml"); puts "codemagic.yaml syntax is valid."'
       - name: Verify and extract source archive
         shell: bash
         run: |
