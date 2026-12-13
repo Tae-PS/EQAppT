@@ -239,6 +239,11 @@ s = s.replace(
         }''', 1)
 library.write_text(s)
 
+# Keep the Library toolbar switch exhaustive for the new Downloads section.
+s = library.read_text()
+s = s.replace("            case .online, .youtube:\\n                EmptyView()", "            case .online, .youtube, .downloads:\\n                EmptyView()", 1)
+library.write_text(s)
+
 # Download screen accepts the shared URL and downloads authorized direct audio files.
 downloadView = Path("UI/Library/DownloadLinkView.swift")
 downloadView.write_text(r'''import SwiftUI
