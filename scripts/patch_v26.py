@@ -290,8 +290,8 @@ Path("Tests/StereoGraphicEQPresetTests.swift").write_text(r'''import XCTest
 @MainActor
 final class StereoGraphicEQPresetTests: XCTestCase {
     func testStereoPresetJSONRoundTrip() throws {
-        let sourceSuite = "EQApp.StereoPreset.Source.\\(UUID().uuidString)"
-        let targetSuite = "EQApp.StereoPreset.Target.\\(UUID().uuidString)"
+        let sourceSuite = "EQApp.StereoPreset.Source.\(UUID().uuidString)"
+        let targetSuite = "EQApp.StereoPreset.Target.\(UUID().uuidString)"
         let sourceDefaults = try XCTUnwrap(UserDefaults(suiteName: sourceSuite))
         let targetDefaults = try XCTUnwrap(UserDefaults(suiteName: targetSuite))
         defer {
@@ -319,7 +319,7 @@ final class StereoGraphicEQPresetTests: XCTestCase {
     }
 
     func testInvalidStereoPresetIsRejected() throws {
-        let suite = "EQApp.StereoPreset.Invalid.\\(UUID().uuidString)"
+        let suite = "EQApp.StereoPreset.Invalid.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let eq = GraphicEQNode(defaults: defaults)
