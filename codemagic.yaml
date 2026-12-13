@@ -34,11 +34,9 @@ workflows:
           python3 "$CM_BUILD_DIR/scripts/patch_share_extension.py"
           python3 "$CM_BUILD_DIR/scripts/patch_xcode_compat.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v28.py"
-          python3 "$CM_BUILD_DIR/scripts/patch_v28.py"
           grep -q 'CFBundleShortVersionString: "2.8"' project.yml
           grep -q 'CFBundleVersion: "28"' project.yml
           test -s Tests/StereoGraphicEQPresetTests.swift
-          test -s Tests/ChannelMatrixTests.swift
           test -s Tests/ChannelMatrixTests.swift
 
       - name: Install XcodeGen and generate Xcode project
@@ -92,6 +90,10 @@ workflows:
           EXT_PATH="$(find "$PAYLOAD/EQApp.app/PlugIns" -maxdepth 1 -type d -name '*.appex' -print -quit)"
           test -n "$EXT_PATH"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$EXT_PATH/Info.plist")" = "com.eqapp.player.taeiiz.ShareExtension"
+          EXT_PATH="$(find "$PAYLOAD/EQApp.app/PlugIns" -maxdepth 1 -type d -name '*.appex' -print -quit)"
+          test -n "$EXT_PATH" || { echo "Share Extension missing from app bundle"; exit 1; }
+          EXT_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$EXT_PATH/Info.plist")"
+          test "$EXT_BUNDLE_ID" = "com.eqapp.player.taeiiz.ShareExtension"
           echo "Unsigned IPA package validated: $CM_BUILD_DIR/EQApp-Unsigned-v2.8.ipa"
 
     artifacts:
