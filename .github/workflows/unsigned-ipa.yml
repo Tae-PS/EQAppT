@@ -78,6 +78,24 @@ jobs:
           test -d EQApp.xcodeproj
           xcodebuild -list -project EQApp.xcodeproj
 
+      - name: Run iOS Simulator unit tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd "$PROJECT_DIR"
+          DEVICE_ID="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); ds=[x for group in d["devices"].values() for x in group if x["isAvailable"] and x["name"].startswith("iPhone")]; print(ds[0]["udid"] if ds else "")')"
+          test -n "$DEVICE_ID" || { echo "::error::No available iPhone Simulator"; exit 1; }
+          xcodebuild test \
+            -project EQApp.xcodeproj \
+            -scheme EQApp \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData-Tests" \
+            -resultBundlePath "$RUNNER_TEMP/EQAppTests.xcresult" \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' 2>&1 | tee "$RUNNER_TEMP/eqapp-xctest.log"
+
       - name: Build iOS app without signing
         shell: bash
         run: |
@@ -136,5 +154,7 @@ jobs:
           path: |
             EQApp-Unsigned-v2.8.ipa
             ${{ runner.temp }}/eqapp-xcodebuild.log
+            ${{ runner.temp }}/eqapp-xctest.log
+            ${{ runner.temp }}/EQAppTests.xcresult
           if-no-files-found: error
           retention-days: 14
