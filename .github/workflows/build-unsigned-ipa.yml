@@ -105,6 +105,11 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$RUNNER_TEMP/IPA-Info.plist")" = "com.eqapp.player.taeiiz"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$RUNNER_TEMP/IPA-Info.plist")" = "2.7"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$RUNNER_TEMP/IPA-Info.plist")" = "27"
+          EXT_PATH="$(find "$OUT/Payload/EQApp.app/PlugIns" -maxdepth 1 -type d -name '*.appex' -print -quit)"
+          test -n "$EXT_PATH" || { echo "::error::Share Extension was not embedded in EQApp.app"; exit 1; }
+          EXT_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$EXT_PATH/Info.plist")"
+          test "$EXT_BUNDLE_ID" = "com.eqapp.player.taeiiz.ShareExtension"
+          echo "Embedded extension: $EXT_BUNDLE_ID"
           unzip -Z1 "$GITHUB_WORKSPACE/EQApp-v2.7-unsigned.ipa" | grep -q '^Payload/EQApp.app/Info.plist$'
 
       - name: Upload unsigned IPA and build log
