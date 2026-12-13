@@ -216,7 +216,7 @@ replace_once(
 replace_once(
     "UI/EQ/GraphicEQView.swift",
     "import SwiftUI",
-    "import SwiftUI\\nimport UniformTypeIdentifiers",
+    "import SwiftUI\nimport UniformTypeIdentifiers",
     "Stereo preset file type import"
 )
 replace_once(
