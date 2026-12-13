@@ -1,4 +1,4 @@
-name: EQApp Unsigned IPA
+name: EQApp v2.2 IPA
 on:
   workflow_dispatch:
   push:
@@ -25,6 +25,14 @@ jobs:
           SPEC="$(find "$RUNNER_TEMP/eqapp-source" -name project.yml -type f | head -n 1)"
           test -n "$SPEC" || { echo "project.yml was not found inside the source ZIP"; exit 1; }
           echo "PROJECT_DIR=$(dirname "$SPEC")" >> "$GITHUB_ENV"
+
+      - name: Apply EQApp v2.2 feature patch
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v22.py"
+          grep -n 'CFBundleShortVersionString\|CFBundleVersion' project.yml
 
       - name: Publish source files for implementation
         working-directory: ${{ env.PROJECT_DIR }}
@@ -190,7 +198,7 @@ jobs:
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
-          name: EQApp-unsigned-IPA
-          path: EQApp-unsigned.ipa
+          name: EQApp-v2.2-unsigned-IPA
+          path: EQApp-v2.2-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
