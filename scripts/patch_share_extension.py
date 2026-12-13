@@ -213,17 +213,12 @@ anchor = "        .overlay { libraryImportOverlay }"
 if anchor not in s:
     raise SystemExit("LibraryView overlay anchor not found")
 s = s.replace(anchor, '''        .overlay { libraryImportOverlay }
-        .onChange(of: appState.incomingSharedURL) { url in
-            guard let url else { return }
-            section = .youtube
-            web.loadSharedURL(url)
-            appState.incomingSharedURL = nil
-        }
         .alert("ได้รับลิงก์ YouTube แล้ว", isPresented: Binding(
             get: { appState.incomingSharedURL != nil },
             set: { if !$0 { appState.incomingSharedURL = nil } }
         )) {
             Button("เปิดในแท็บ YouTube") {
+                appState.selectedTab = .library
                 if let url = appState.incomingSharedURL {
                     section = .youtube
                     web.loadSharedURL(url)
