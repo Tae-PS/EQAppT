@@ -144,6 +144,17 @@ struct EQSnapshot: Codable {""",
 
 replace_once(
     "Audio/Nodes/GraphicEQNode.swift",
+    """    func setBypassed(_ value: Bool) {
+        isBypassed = value""",
+    """    func setBypassed(_ value: Bool) {
+        guard isBypassed != value else { return }
+        recordUndo()
+        isBypassed = value""",
+    "Bypass participates in stereo undo history"
+)
+
+replace_once(
+    "Audio/Nodes/GraphicEQNode.swift",
     "    private func recordUndo() {",
     """    func exportStereoPreset(named name: String) throws -> Data {
         let preset = StereoGraphicEQPreset(
