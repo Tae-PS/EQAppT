@@ -262,7 +262,7 @@ path.write_text(source, encoding="utf-8")
 path, source = read("UI/Common/DSPConsoleView.swift")
 lines = source.splitlines(keepends=True)
 group_index = next((i for i, line in enumerate(lines)
-                    if '["PARAM", "FX", "DYN", "SPACE"]' in line), None)
+                    if '["PARAM", "FX", "DYN", "SPACE"' in line), None)
 if group_index is None:
     raise SystemExit("Console DSP section group not found")
 if '"ROUTE"' not in lines[group_index]:
