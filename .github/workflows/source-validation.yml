@@ -15,7 +15,7 @@ on:
       - "scripts/patch_v26.py"
       - "scripts/patch_share_extension.py"
       - "scripts/patch_xcode_compat.py"
-            scripts/patch_v28.py \
+      - "scripts/patch_v28.py"
       - "scripts/patch_v29.py"
       - ".github/workflows/**"
   workflow_dispatch:
@@ -49,7 +49,7 @@ jobs:
             scripts/patch_v26.py \
             scripts/patch_share_extension.py \
             scripts/patch_xcode_compat.py \
-            scripts/patch_v28.py \\
+            scripts/patch_v28.py \
             scripts/patch_v29.py
 
       - name: Validate Codemagic YAML syntax
