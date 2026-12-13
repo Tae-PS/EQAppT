@@ -250,9 +250,12 @@ source = insert_once(source, "    let compensation: LoudnessCompensationNode\n",
 source = insert_once(source, "        self.compensation = compensation\n",
                      "        let channelMatrix = ChannelMatrixNode()\n        self.channelMatrix = channelMatrix\n",
                      "AudioEngineManager initialization")
-source = insert_once(source, "effects.effectUnit, effects.timePitchUnit, limiter.effectUnit]",
-                     "effects.effectUnit, effects.timePitchUnit, channelMatrix.effectUnit, limiter.effectUnit]",
-                     "AudioEngineManager signal chain")
+old_chain = "effects.effectUnit, effects.timePitchUnit, limiter.effectUnit]"
+new_chain = "effects.effectUnit, effects.timePitchUnit, channelMatrix.effectUnit, limiter.effectUnit]"
+if old_chain in source:
+    source = source.replace(old_chain, new_chain, 1)
+elif new_chain not in source:
+    raise SystemExit("AudioEngineManager signal-chain anchor not found")
 path.write_text(source, encoding="utf-8")
 
 # 7) Expose working controls in DSP Console.
