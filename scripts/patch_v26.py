@@ -1,0 +1,171 @@
+from pathlib import Path
+
+def replace_once(path: str, old: str, new: str, label: str) -> None:
+    file = Path(path)
+    if not file.is_file():
+        raise SystemExit(f"{label}: missing file {path}")
+    source = file.read_text(encoding="utf-8")
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"{label}: expected exactly one anchor in {path}, found {count}")
+    file.write_text(source.replace(old, new, 1), encoding="utf-8")
+
+# A full stereo preset is separate from the legacy mono Preset model so older
+# user presets and imported AutoEQ data remain backward compatible.
+replace_once(
+    "Audio/Nodes/GraphicEQNode.swift",
+    "struct EQSnapshot: Codable {",
+    """struct StereoGraphicEQPreset: Codable {
+    var schemaVersion: Int
+    var name: String
+    var bandCount: Int
+    var gainsL: [Float]
+    var gainsR: [Float]
+    var mutedL: [Bool]
+    var mutedR: [Bool]
+    var preampDB: Float
+}
+
+struct EQSnapshot: Codable {""",
+    "Stereo preset schema"
+)
+
+replace_once(
+    "Audio/Nodes/GraphicEQNode.swift",
+    "    private func recordUndo() {",
+    """    func exportStereoPreset(named name: String) throws -> Data {
+        let preset = StereoGraphicEQPreset(
+            schemaVersion: 1,
+            name: String(name.prefix(64)),
+            bandCount: bandCount,
+            gainsL: Array(gainsA.prefix(bandCount)),
+            gainsR: Array(gainsB.prefix(bandCount)),
+            mutedL: Array(mutedA.prefix(bandCount)),
+            mutedR: Array(mutedB.prefix(bandCount)),
+            preampDB: preampDB
+        )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try encoder.encode(preset)
+    }
+
+    func importStereoPreset(from data: Data) throws {
+        let preset = try JSONDecoder().decode(StereoGraphicEQPreset.self, from: data)
+        let allowedCounts = [5, 7, 10, 15, 30, 35, 45, 60]
+        guard preset.schemaVersion == 1,
+              allowedCounts.contains(preset.bandCount),
+              preset.gainsL.count == preset.bandCount,
+              preset.gainsR.count == preset.bandCount,
+              preset.mutedL.count == preset.bandCount,
+              preset.mutedR.count == preset.bandCount,
+              preset.gainsL.allSatisfy(\.isFinite),
+              preset.gainsR.allSatisfy(\.isFinite),
+              preset.preampDB.isFinite else {
+            throw NSError(domain: "EQApp.StereoPreset", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "ไฟล์ Stereo Preset ไม่ถูกต้องหรือไม่รองรับ"])
+        }
+
+        recordUndo()
+        bandCount = preset.bandCount
+        gainsA = Array(repeating: 0, count: 60)
+        gainsB = Array(repeating: 0, count: 60)
+        mutedA = Array(repeating: false, count: 60)
+        mutedB = Array(repeating: false, count: 60)
+        for index in 0..<bandCount {
+            gainsA[index] = min(12, max(-12, preset.gainsL[index]))
+            gainsB[index] = min(12, max(-12, preset.gainsR[index]))
+            mutedA[index] = preset.mutedL[index]
+            mutedB[index] = preset.mutedR[index]
+        }
+        preampDB = min(12, max(-24, preset.preampDB))
+        activePresetName = preset.name.isEmpty ? "Imported Stereo" : String(preset.name.prefix(64))
+        configureBands()
+        save()
+    }
+
+    private func recordUndo() {""",
+    "Stereo preset import and export"
+)
+
+# Preset, band-count, and reset operations rebuild the full configuration;
+# publish that rebuilt configuration to the live channel-aware DSP kernel.
+replace_once(
+    "Audio/Nodes/GraphicEQNode.swift",
+    """        [eqUnit, eqUnit2, eqBUnit, eqBUnit2, preampUnit].forEach { $0.bypass = isBypassed }
+    }
+    private func writeBand(_ i: Int, _ bank: EQBank) {""",
+    """        [eqUnit, eqUnit2, eqBUnit, eqBUnit2, preampUnit].forEach { $0.bypass = isBypassed }
+        notifyDSPConfigurationChanged()
+    }
+    private func writeBand(_ i: Int, _ bank: EQBank) {""",
+    "Publish rebuilt Graphic EQ state to DSP"
+)
+
+# Expose stereo preset JSON import/export in the Graphic EQ screen.
+replace_once(
+    "UI/EQ/GraphicEQView.swift",
+    """    @State private var showSaveAlert = false
+    @State private var newName = """"",
+    """    @State private var showSaveAlert = false
+    @State private var newName = ""
+    @State private var showStereoImporter = false
+    @State private var stereoPresetError: String?""",
+    "Stereo preset UI state"
+)
+
+replace_once(
+    "UI/EQ/GraphicEQView.swift",
+    """        .alert("บันทึกเป็นพรีเซ็ต", isPresented: $showSaveAlert) {""",
+    """        .fileImporter(isPresented: $showStereoImporter, allowedContentTypes: [.json], allowsMultipleSelection: false) { result in
+            do {
+                let urls = try result.get()
+                guard let url = urls.first else { return }
+                let accessed = url.startAccessingSecurityScopedResource()
+                defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                try eq.importStereoPreset(from: Data(contentsOf: url))
+            } catch {
+                stereoPresetError = error.localizedDescription
+            }
+        }
+        .alert("นำเข้า Stereo Preset ไม่สำเร็จ", isPresented: Binding(
+            get: { stereoPresetError != nil },
+            set: { if !$0 { stereoPresetError = nil } }
+        )) {
+            Button("ตกลง", role: .cancel) { stereoPresetError = nil }
+        } message: {
+            Text(stereoPresetError ?? "")
+        }
+        .alert("บันทึกเป็นพรีเซ็ต", isPresented: $showSaveAlert) {""",
+    "Stereo preset file importer"
+)
+
+replace_once(
+    "UI/EQ/GraphicEQView.swift",
+    """                Button { newName = ""; showSaveAlert = true } label: { Label("บันทึก", systemImage: "square.and.arrow.down") }.buttonStyle(.bordered)
+                Button { eq.undo() }""",
+    """                Button { newName = ""; showSaveAlert = true } label: { Label("บันทึก", systemImage: "square.and.arrow.down") }.buttonStyle(.bordered)
+                Menu {
+                    ShareLink(item: (try? eq.exportStereoPreset(named: eq.activePresetName ?? "Stereo Custom")) ?? Data(),
+                              preview: SharePreview("EQApp Stereo Preset JSON")) {
+                        Label("ส่งออก L/R JSON", systemImage: "square.and.arrow.up")
+                    }
+                    Button { showStereoImporter = true } label: {
+                        Label("นำเข้า L/R JSON", systemImage: "square.and.arrow.down")
+                    }
+                } label: {
+                    Label("Stereo", systemImage: "arrow.left.arrow.right")
+                }
+                .buttonStyle(.bordered)
+                Button { eq.undo() }""",
+    "Stereo preset export and import controls"
+)
+
+project = Path("project.yml")
+s = project.read_text(encoding="utf-8")
+s = s.replace('CFBundleShortVersionString: "2.6"', 'CFBundleShortVersionString: "2.7"')
+s = s.replace('CFBundleVersion: "26"', 'CFBundleVersion: "27"')
+if 'CFBundleShortVersionString: "2.7"' not in s or 'CFBundleVersion: "27"' not in s:
+    raise SystemExit("Could not set EQApp version 2.7 / build 27")
+project.write_text(s, encoding="utf-8")
+
+print("EQApp v2.7 stereo preset and live DSP synchronization patch applied")
