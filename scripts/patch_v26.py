@@ -135,6 +135,7 @@ replace_once(
     var mutedL: [Bool]
     var mutedR: [Bool]
     var preampDB: Float
+    var isBypassed: Bool
 }
 
 struct EQSnapshot: Codable {""",
@@ -153,7 +154,8 @@ replace_once(
             gainsR: Array(gainsB.prefix(bandCount)),
             mutedL: Array(mutedA.prefix(bandCount)),
             mutedR: Array(mutedB.prefix(bandCount)),
-            preampDB: preampDB
+            preampDB: preampDB,
+            isBypassed: isBypassed
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -189,6 +191,7 @@ replace_once(
             mutedB[index] = preset.mutedR[index]
         }
         preampDB = min(12, max(-24, preset.preampDB))
+        isBypassed = preset.isBypassed
         activePresetName = preset.name.isEmpty ? "Imported Stereo" : String(preset.name.prefix(64))
         configureBands()
         save()
