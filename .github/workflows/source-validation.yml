@@ -34,7 +34,7 @@ concurrency:
 jobs:
   validate-source:
     name: Validate packaged source and Swift syntax
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 30
     steps:
       - name: Checkout repository
