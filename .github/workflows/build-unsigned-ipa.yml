@@ -34,6 +34,14 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/patch_v22.py"
           grep -n 'CFBundleShortVersionString\|CFBundleVersion' project.yml
 
+      - name: Add YouTube Share Extension
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
+          grep -n 'EQAppShareExtension\|CODE_SIGN_ENTITLEMENTS' project.yml
+
       - name: Publish source files for implementation
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
@@ -192,8 +200,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/EQApp.app"
           cd "$RUNNER_TEMP/ipa"
-          /usr/bin/zip -qry "$GITHUB_WORKSPACE/EQApp-unsigned.ipa" Payload
-          unzip -t "$GITHUB_WORKSPACE/EQApp-unsigned.ipa"
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/EQApp-v2.2-unsigned.ipa" Payload
+          unzip -t "$GITHUB_WORKSPACE/EQApp-v2.2-unsigned.ipa"
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
