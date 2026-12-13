@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - "feature/**"
     paths:
       - "EQApp-iOS-complete.zip"
       - "scripts/patch_v22.py"
@@ -13,13 +14,6 @@ on:
       - "scripts/patch_v26.py"
       - "scripts/patch_share_extension.py"
       - "scripts/patch_xcode_compat.py"
-      - ".github/workflows/source-validation.yml"
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "EQApp-iOS-complete.zip"
-      - "scripts/**"
       - ".github/workflows/source-validation.yml"
   workflow_dispatch:
 
