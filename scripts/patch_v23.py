@@ -113,6 +113,48 @@ if "เลือกจำนวนแบนด์" not in cs and "Label(\"\\(eq.
 
 console_path.write_text(cs, encoding="utf-8")
 
+
+# 3b) Surface the actual post-DSP RMS and sub-bass spectrum readings in the console.
+replace_once(
+    "UI/Common/DSPConsoleView.swift",
+    "                let reading = analyzer.snapshot().level",
+    "                let snapshot = analyzer.snapshot()\n                let reading = snapshot.level",
+    "Console analyzer snapshot"
+)
+replace_once(
+    "UI/Common/DSPConsoleView.swift",
+    """                }.padding(12).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+            }
+            HStack(spacing: 10) {""",
+    """                }.padding(12).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                HStack {
+                    Text(String(format: "RMS L  %.1f dBFS", Double(reading.rmsL)))
+                    Spacer()
+                    Text(String(format: "RMS R  %.1f dBFS", Double(reading.rmsR)))
+                }
+                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .foregroundStyle(.cyan)
+                meter(title: "SUB 25–80 Hz", value: subBandLevel(snapshot.spectrum))
+            }
+            HStack(spacing: 10) {""",
+    "Console RMS and sub VU"
+)
+replace_once(
+    "UI/Common/DSPConsoleView.swift",
+    "    private func meter(title: String, value: Float) -> some View {",
+    """    private func subBandLevel(_ spectrum: [Float]) -> Float {
+        guard spectrum.count > 1 else { return -120 }
+        let span = log(20_000.0 / 20.0)
+        let lower = max(0, Int(floor(log(25.0 / 20.0) / span * Double(spectrum.count - 1))))
+        let upper = min(spectrum.count - 1, Int(ceil(log(80.0 / 20.0) / span * Double(spectrum.count - 1))))
+        guard lower <= upper else { return -120 }
+        return spectrum[lower...upper].max() ?? -120
+    }
+
+    private func meter(title: String, value: Float) -> some View {""",
+    "Console sub-band spectrum helper"
+)
+
 # 4) Keep the project version metadata aligned with the next source update.
 project_path = Path("project.yml")
 if not project_path.is_file():
