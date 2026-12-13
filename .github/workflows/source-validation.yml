@@ -65,7 +65,7 @@ jobs:
           python "$GITHUB_WORKSPACE/scripts/patch_v23.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v24.py"
           python "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
-          grep -n 'CFBundleShortVersionString\\|CFBundleVersion' project.yml
+          grep -n 'CFBundleShortVersionString\|CFBundleVersion' project.yml
           grep -q 'CFBundleShortVersionString: "2.5"' project.yml
           grep -q 'CFBundleVersion: "25"' project.yml
 
