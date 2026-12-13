@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 def read(path):
     p = Path(path)
@@ -256,12 +257,156 @@ path.write_text(source, encoding="utf-8")
 
 # 7) Expose working controls in DSP Console.
 path, source = read("UI/Common/DSPConsoleView.swift")
-source = insert_once(source, 'private let sections = ["MIX", "EQ", "PARAM", "FX", "DYN", "SPACE", "SAVED", "SIGNAL"]',
-                     'private let sections = ["MIX", "EQ", "PARAM", "FX", "DYN", "SPACE", "ROUTE", "SAVED", "SIGNAL"]',
-                     "Console section list")
-source = insert_once(source, '                    else if selectedSection == "SPACE" { spaceSection }\n',
-                     '                    else if selectedSection == "ROUTE" { channelMatrixSection }\n',
-                     "Console route section selection")
+section_match = re.search(r'(?m)^(?P<indent>[ \\t]*)private let sections = \\[(?P<items>[^\\]]*)\\]', source)
+if not section_match:
+    raise SystemExit("Console section list declaration not found")
+section_items = section_match.group("items")
+if '"ROUTE"' not in section_items:
+    if '"SAVED"' in section_items:
+        section_items = section_items.replace('"SAVED"', '"ROUTE", "SAVED"', 1)
+    else:
+        section_items = section_items.rstrip() + ', "ROUTE"'
+    source = source[:section_match.start("items")] + section_items + source[section_match.end("items"):]
+
+if 'selectedSection == "ROUTE"' not in source:
+    space_match = re.search(r'(?m)^(?P<indent>[ \\t]*)else if selectedSection == "SPACE" \\{ spaceSection \\}\\s*
+source = insert_once(source, "    private var signalSection: some View {\n", r'''    private var channelMatrixSection: some View {
+        let matrix = appState.engine.channelMatrix
+        return VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("CHANNEL MATRIX", subtitle: "STEREO · MONO · L/R · MID/SIDE · POLARITY")
+            Picker("MONITOR MODE", selection: Binding(
+                get: { matrix.settings.mode },
+                set: { mode in matrix.update { $0.mode = mode } }
+            )) {
+                ForEach(ChannelMatrixMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.menu)
+
+            controlSlider(title: "LEFT GAIN", value: Binding(
+                get: { matrix.settings.leftGainDB },
+                set: { value in matrix.update { $0.leftGainDB = value } }
+            ), range: -24...12, unit: "dB")
+            controlSlider(title: "RIGHT GAIN", value: Binding(
+                get: { matrix.settings.rightGainDB },
+                set: { value in matrix.update { $0.rightGainDB = value } }
+            ), range: -24...12, unit: "dB")
+            controlSlider(title: "STEREO BALANCE", value: Binding(
+                get: { matrix.settings.balance },
+                set: { value in matrix.update { $0.balance = value } }
+            ), range: -1...1, unit: "L/R")
+            Toggle("Invert Left Polarity", isOn: Binding(
+                get: { matrix.settings.invertLeft },
+                set: { value in matrix.update { $0.invertLeft = value } }
+            ))
+            Toggle("Invert Right Polarity", isOn: Binding(
+                get: { matrix.settings.invertRight },
+                set: { value in matrix.update { $0.invertRight = value } }
+            ))
+            HStack {
+                Text(matrix.isDSPAvailable ? "DSP ACTIVE" : "DSP UNAVAILABLE")
+                    .font(.caption.bold())
+                    .foregroundStyle(matrix.isDSPAvailable ? .green : .orange)
+                Spacer()
+                Button("Reset") { matrix.reset() }.buttonStyle(.bordered)
+            }
+            Text("การเปลี่ยนโหมดและค่าช่องสัญญาณจะประมวลผลใน AudioEngine ก่อน Limiter ไม่ใช่การปรับภาพหน้าจอ")
+                .font(.caption2).foregroundStyle(.secondary)
+        }
+        .padding(12)
+        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+''', "Console Channel Matrix UI")
+source = source.replace('"Effects / Stereo", "Time & Pitch", "True Peak Limiter"',
+                        '"Effects / Stereo", "Time & Pitch", "Channel Matrix", "True Peak Limiter"', 1)
+path.write_text(source, encoding="utf-8")
+
+# 8) Deterministic unit tests for all modes and safety clamps.
+Path("Tests/ChannelMatrixTests.swift").write_text(r'''import XCTest
+@testable import EQApp
+
+final class ChannelMatrixTests: XCTestCase {
+    private func close(_ a: Float, _ b: Float, accuracy: Float = 0.0001,
+                       file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(a, b, accuracy: accuracy, file: file, line: line)
+    }
+
+    func testStereoPassesSignalUnchanged() {
+        let output = ChannelMatrixCore.processSample(0.25, -0.5, params: .neutral)
+        close(output.0, 0.25)
+        close(output.1, -0.5)
+    }
+
+    func testMonoSumsBothChannels() {
+        var p = ChannelMatrixParams.neutral; p.mode = 1
+        let output = ChannelMatrixCore.processSample(0.8, 0.2, params: p)
+        close(output.0, 0.5); close(output.1, 0.5)
+    }
+
+    func testLeftOnlyAndRightOnly() {
+        var p = ChannelMatrixParams.neutral; p.mode = 2
+        var output = ChannelMatrixCore.processSample(0.4, 0.7, params: p)
+        close(output.0, 0.4); close(output.1, 0)
+        p.mode = 3
+        output = ChannelMatrixCore.processSample(0.4, 0.7, params: p)
+        close(output.0, 0); close(output.1, 0.7)
+    }
+
+    func testSwapAndMidSideMonitor() {
+        var p = ChannelMatrixParams.neutral; p.mode = 4
+        var output = ChannelMatrixCore.processSample(0.8, 0.2, params: p)
+        close(output.0, 0.2); close(output.1, 0.8)
+        p.mode = 5
+        output = ChannelMatrixCore.processSample(0.8, 0.2, params: p)
+        close(output.0, 0.5); close(output.1, 0.5)
+        p.mode = 6
+        output = ChannelMatrixCore.processSample(0.8, 0.2, params: p)
+        close(output.0, 0.3); close(output.1, -0.3)
+    }
+
+    func testIndependentPolarityAndBalance() {
+        var p = ChannelMatrixParams.neutral
+        p.invertLeft = true; p.balance = 0.5
+        let output = ChannelMatrixCore.processSample(1, 1, params: p)
+        close(output.0, -0.5); close(output.1, 1)
+    }
+
+    func testSettingsClampInvalidValues() {
+        var s = ChannelMatrixSettings()
+        s.leftGainDB = .infinity
+        s.rightGainDB = 99
+        s.balance = .nan
+        let clean = s.clamped()
+        XCTAssertEqual(clean.leftGainDB, 0)
+        XCTAssertEqual(clean.rightGainDB, 12)
+        XCTAssertEqual(clean.balance, 0)
+    }
+
+    func testGainUsesDecibels() {
+        var p = ChannelMatrixParams.neutral
+        p.leftGain = powf(10, 6 / 20)
+        let output = ChannelMatrixCore.processSample(1, 1, params: p)
+        close(output.0, 1.9952623, accuracy: 0.0002)
+        close(output.1, 1)
+    }
+}
+''', encoding="utf-8")
+
+project, project_source = read("project.yml")
+project_source = project_source.replace('CFBundleShortVersionString: "2.7"', 'CFBundleShortVersionString: "2.8"')
+project_source = project_source.replace('CFBundleVersion: "27"', 'CFBundleVersion: "28"')
+if 'CFBundleShortVersionString: "2.8"' not in project_source or 'CFBundleVersion: "28"' not in project_source:
+    raise SystemExit("Could not set EQApp version 2.8 / build 28")
+project.write_text(project_source, encoding="utf-8")
+
+print("Applied EQApp Channel Matrix DSP + UI + tests (v2.8 development patch).")
+, source)
+    if not space_match:
+        raise SystemExit("Console SPACE branch insertion point not found")
+    insertion = space_match.group("indent") + 'else if selectedSection == "ROUTE" { channelMatrixSection }\\n'
+    source = source[:space_match.end()] + "\\n" + insertion.rstrip("\\n") + source[space_match.end():]
 source = insert_once(source, "    private var signalSection: some View {\n", r'''    private var channelMatrixSection: some View {
         let matrix = appState.engine.channelMatrix
         return VStack(alignment: .leading, spacing: 12) {
