@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - "feature/**"
     paths:
       - "EQApp-iOS-complete.zip"
       - "scripts/patch_v22.py"
@@ -28,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: eqapp-source-validation-${{ github.ref }}
+  group: eqapp-source-validation-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
