@@ -41,7 +41,8 @@ replace_once(
     }''',
     '''    private var sectionPicker: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(sectionGroups, id: \\.0) { group in
+            ForEach(sectionGroups.indices, id: \\.self) { groupIndex in
+                let group = sectionGroups[groupIndex]
                 VStack(alignment: .leading, spacing: 6) {
                     Text(group.0)
                         .font(.system(size: 9, weight: .bold, design: .rounded))
