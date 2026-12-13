@@ -123,7 +123,10 @@ final class ShareViewController: UIViewController {
 project = Path("project.yml")
 s = project.read_text()
 s = s.replace(
-'''    settings:
+'''    dependencies:
+      - target: EQAppShareExtension
+        embed: true
+    settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eqapp.player.taeiiz
         TARGETED_DEVICE_FAMILY: "1"
