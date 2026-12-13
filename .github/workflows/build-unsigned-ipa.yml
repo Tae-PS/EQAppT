@@ -3,7 +3,7 @@ name: EQApp Manual IPA (v2.6)
 on:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
