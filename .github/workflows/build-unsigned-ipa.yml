@@ -23,6 +23,15 @@ jobs:
           test -n "$SPEC" || { echo "project.yml was not found inside the source ZIP"; exit 1; }
           echo "PROJECT_DIR=$(dirname "$SPEC")" >> "$GITHUB_ENV"
 
+      - name: Locate EQ and spectrum source files
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          echo "=== Swift files related to EQ/audio ==="
+          find . -name '*.swift' | grep -Ei 'EQ|DSP|Spectrum|Analyzer|Player|Audio' | sort || true
+          echo "=== EQ/spectrum declarations ==="
+          grep -RniE 'Graphic EQ|GraphicEQ|Equalizer|spectrum|FFT|frequencyBins|EQView' --include='*.swift' . | head -n 240 || true
+
       - name: Fix Swift compatibility errors in packaged source
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
