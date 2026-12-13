@@ -28,6 +28,17 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: xcodegen generate
 
+      - name: Print source context for compiler errors
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          echo "=== AutoEqBrowserView.swift ==="
+          nl -ba UI/Presets/AutoEqBrowserView.swift | sed -n '65,100p'
+          echo "=== MeasurementEngine.swift (types) ==="
+          nl -ba Audio/Measurement/MeasurementEngine.swift | sed -n '1,90p'
+          echo "=== MeasurementEngine.swift (logger call) ==="
+          nl -ba Audio/Measurement/MeasurementEngine.swift | sed -n '290,320p'
+
       - name: Build unsigned iOS app
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
