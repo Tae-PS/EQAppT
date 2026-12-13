@@ -13,6 +13,7 @@ on:
       - "scripts/patch_v25.py"
       - "scripts/patch_v26.py"
       - "scripts/patch_share_extension.py"
+      - "scripts/patch_xcode_compat.py"
       - ".github/workflows/source-validation.yml"
   pull_request:
     branches:
@@ -33,7 +34,7 @@ concurrency:
 jobs:
   validate-source:
     name: Validate packaged source and Swift syntax
-    runs-on: ubuntu-22.04
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - name: Checkout repository
@@ -43,11 +44,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Set up Swift
-        uses: swift-actions/setup-swift@v2
-        with:
-          swift-version: "5.10"
 
       - name: Validate Python patch scripts
         shell: bash
@@ -90,6 +86,7 @@ jobs:
           python "$GITHUB_WORKSPACE/scripts/patch_v25.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v26.py"
           python "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
+          python "$GITHUB_WORKSPACE/scripts/patch_xcode_compat.py"
 
       - name: Verify expected v2.7 outputs
         shell: bash
@@ -117,7 +114,57 @@ jobs:
           fi
           echo "Successfully parsed $count Swift files."
 
-      - name: Confirm this workflow does not build or sign an IPA
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: xcodegen generate
+
+      - name: Parse every Swift source file
+        shell: bash
         run: |
-          echo "Source validation only."
-          echo "No Xcode archive, IPA packaging, provisioning, or code signing was run."
+          set -Eeuo pipefail
+          cd "$PROJECT_DIR"
+          count=0
+          while IFS= read -r -d '' file; do
+            swiftc -parse "$file"
+            count=$((count + 1))
+          done < <(find . -type f -name '*.swift' -print0)
+          if (( count == 0 )); then
+            echo "::error::No Swift source files were found after patching."
+            exit 1
+          fi
+          echo "Successfully parsed $count Swift files."
+
+      - name: Select available iPhone simulator
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          DEVICE_ID="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); devices=[x for group in d["devices"].values() for x in group if x["isAvailable"] and x["name"].startswith("iPhone")]; print(devices[0]["udid"] if devices else "")')"
+          if [[ -z "$DEVICE_ID" ]]; then
+            echo "::error::No available iPhone simulator was found on this runner."
+            exit 1
+          fi
+          echo "SIMULATOR_ID=$DEVICE_ID" >> "$GITHUB_ENV"
+          echo "Selected simulator: $DEVICE_ID"
+
+      - name: Build and run all iOS unit tests
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project EQApp.xcodeproj \
+            -scheme EQApp \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/EQAppTests.xcresult" \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee "$RUNNER_TEMP/xcodebuild-tests.log"
+
+      - name: Confirm this workflow does not package or sign an IPA
+        run: |
+          echo "Xcode Simulator build and XCTest only."
+          echo "No archive export, provisioning, IPA packaging, or code signing was run."
