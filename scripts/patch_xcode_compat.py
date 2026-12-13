@@ -59,7 +59,12 @@ new_phase = """    enum Phase: Equatable {
                   }
               }"""
 if old_phase not in source:
-    raise SystemExit("MeasurementEngine.Phase declaration not found")
+    lines = source.splitlines()
+    indexes = [i for i, line in enumerate(lines) if "enum Phase" in line or "case done(" in line]
+    for index in indexes:
+        print("\\n".join(f"{n + 1}: {lines[n]}" for n in range(max(0, index - 4), min(len(lines), index + 14))))
+        print("---")
+    raise SystemExit("MeasurementEngine.Phase declaration differs from the expected compatibility anchor")
 source = source.replace(old_phase, new_phase, 1)
 if "import Darwin" not in source:
     if "import Combine" in source:
