@@ -86,6 +86,7 @@ jobs:
           python "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
           python "$GITHUB_WORKSPACE/scripts/patch_xcode_compat.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v28.py"
+          python "$GITHUB_WORKSPACE/scripts/patch_v28.py"  # idempotency check
 
       - name: Verify expected v2.8 outputs
         shell: bash
