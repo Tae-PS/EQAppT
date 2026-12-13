@@ -49,6 +49,12 @@
 - Online API ต้องทดสอบกับเครือข่ายจริงและเงื่อนไขของผู้ให้บริการ
 - ต้อง Build ด้วย Xcode/iOS SDK และทดสอบบน iPhone จริงก่อนระบุว่า Release Ready
 
-## v2.6 — Stereo Graphic EQ\n- Bank A = Left (L), Bank B = Right (R)\n- Graphic EQ ใช้ channel-aware DSP kernel ไม่ต่อ AVAudioUnitEQ แบบ stereo-linked สี่ชุด\n- Linear-phase Parametric EQ ยังคงให้ Graphic EQ ทำงานใน minimum-phase path\n- Stereo preset export/import ยังต้องขยาย schema ให้เก็บค่า L/R ครบคู่\n\n## CI
+## v2.7 — Stereo workflow and DSP synchronization
+- Stereo Graphic EQ preset JSON เก็บจำนวนแบนด์, Gain L/R, Mute L/R และ Preamp ในไฟล์เดียว
+- นำเข้า/ส่งออก Stereo Preset จากหน้า Graphic EQ
+- Undo/Redo เก็บสถานะทั้งสองช่อง L/R แทนการเก็บเฉพาะ Bank ที่เลือก
+- การ rebuild ค่า EQ จาก preset, band count และ reset แจ้ง DSP kernel เพื่ออัปเดตเสียงจริง
+
+## v2.6 — Stereo Graphic EQ\n- Bank A = Left (L), Bank B = Right (R)\n- Graphic EQ ใช้ channel-aware DSP kernel ไม่ต่อ AVAudioUnitEQ แบบ stereo-linked สี่ชุด\n- Linear-phase Parametric EQ ยังคงให้ Graphic EQ ทำงานใน minimum-phase path\n- Stereo preset schema v1 รองรับ Gain/Mute L/R และ Preamp; ยังต้องทดสอบ import/export และ migration บนอุปกรณ์จริง\n\n## CI
 - `ios-validation.yml`: Build สำหรับ iOS Simulator โดยไม่ต้อง Signing
 - `ios-adhoc.yml`: Build Ad Hoc IPA (ต้องตั้งค่า secrets ให้ครบ)
