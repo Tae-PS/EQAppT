@@ -33,7 +33,7 @@ Source Validation checks patch application and Swift syntax only. It is not an X
 
 ## v2.7 — Stereo preset and history
 
-- Added a versioned JSON schema that stores band count, independent L/R gains, independent L/R mute flags, and preamp in one file.
+- Added a versioned JSON schema that stores band count, independent L/R gains, independent L/R mute flags, preamp, and EQ bypass state in one file.
 - Added JSON import/export controls to the Graphic EQ screen.
 - Undo/redo history now captures both stereo banks, mute state, selected bank, bypass, and band count.
 - Full Graphic EQ configuration rebuilds now publish to the channel-aware DSP bridge, including preset apply, reset, band-count changes, and stereo preset import.
