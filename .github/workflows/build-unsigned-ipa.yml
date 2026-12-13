@@ -30,7 +30,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 "$GITHUB_WORKSPACE/scripts/patch_v22.py"
-          python3 "$GITHUB_WORKSPACE/scripts/patch_v23.py"\n          python3 "$GITHUB_WORKSPACE/scripts/patch_v24.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v23.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v24.py"
           grep -n 'CFBundleShortVersionString\|CFBundleVersion' project.yml
 
       - name: Add YouTube Share Extension
