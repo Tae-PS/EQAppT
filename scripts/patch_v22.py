@@ -368,10 +368,10 @@ if old not in s:
 engine.write_text(s.replace(old, new, 1))
 Path("UI/EQ/GraphicEQView.swift").write_text(view)
 project = Path("project.yml")
-s = project.read_text().replace('CFBundleShortVersionString: "2.1"', 'CFBundleShortVersionString: "2.2"')
-s = s.replace('CFBundleVersion: "21"', 'CFBundleVersion: "22"')
+s = project.read_text().replace('CFBundleShortVersionString: "2.1"', 'CFBundleShortVersionString: "2.3"')
+s = s.replace('CFBundleVersion: "21"', 'CFBundleVersion: "23"')
 project.write_text(s)
-print("EQApp v2.2 patch applied")
+print("EQApp v2.3 patch applied")
 
 
 # Keep the DSP Console EQ strip in sync with the selected band count.
