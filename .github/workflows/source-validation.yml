@@ -1,7 +1,7 @@
 name: EQApp Source Validation (No IPA)
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/*"]
     paths:
       - "EQApp-iOS-complete.zip"
       - "scripts/patch_v22.py"
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: eqapp-source-validation-${{ github.ref }}
+  group: eqapp-source-validation
   cancel-in-progress: true
 
 permissions:
