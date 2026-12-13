@@ -28,13 +28,13 @@ source = source.replace(
 )
 
 old_phase = """    enum Phase: Equatable {
-                  case idle
-                  case preparing
-                  case measuring(progress: Double)
-                  case processing
-                  case done(MeasurementResult)
-                  case failed(String)
-              }"""
+        case idle
+        case preparing
+        case measuring(progress: Double)
+        case processing
+        case done(MeasurementResult)
+        case failed(String)
+    }"""
 new_phase = """    enum Phase: Equatable {
                   case idle
                   case preparing
