@@ -1,6 +1,6 @@
 workflows:
   eqapp-unsigned-ipa:
-    name: EQApp - Unsigned IPA v2.7
+    name: EQApp - Unsigned IPA v2.8
     max_build_duration: 120
     instance_type: mac_mini_m2
     environment:
@@ -33,9 +33,11 @@ workflows:
           python3 "$CM_BUILD_DIR/scripts/patch_v26.py"
           python3 "$CM_BUILD_DIR/scripts/patch_share_extension.py"
           python3 "$CM_BUILD_DIR/scripts/patch_xcode_compat.py"
-          grep -q 'CFBundleShortVersionString: "2.7"' project.yml
-          grep -q 'CFBundleVersion: "27"' project.yml
+          python3 "$CM_BUILD_DIR/scripts/patch_v28.py"
+          grep -q 'CFBundleShortVersionString: "2.8"' project.yml
+          grep -q 'CFBundleVersion: "28"' project.yml
           test -s Tests/StereoGraphicEQPresetTests.swift
+          test -s Tests/ChannelMatrixTests.swift
 
       - name: Install XcodeGen and generate Xcode project
         script: |
@@ -73,7 +75,7 @@ workflows:
         script: |
           set -euo pipefail
           PAYLOAD="$CM_BUILD_DIR/UnsignedPayload/Payload"
-          rm -rf "$CM_BUILD_DIR/UnsignedPayload" "$CM_BUILD_DIR/EQApp-Unsigned.ipa"
+          rm -rf "$CM_BUILD_DIR/UnsignedPayload" "$CM_BUILD_DIR/EQApp-Unsigned-v2.8.ipa"
           mkdir -p "$PAYLOAD"
           ditto "$APP_PATH" "$PAYLOAD/EQApp.app"
           (cd "$CM_BUILD_DIR/UnsignedPayload" && /usr/bin/zip -qry "$CM_BUILD_DIR/EQApp-Unsigned.ipa" Payload)
