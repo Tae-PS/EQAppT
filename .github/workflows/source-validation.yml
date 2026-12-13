@@ -53,7 +53,7 @@ jobs:
             scripts/patch_xcode_compat.py \
             scripts/patch_v28.py \
             scripts/patch_v29.py \
-            scripts/patch_v30.py \\
+            scripts/patch_v30.py \
             scripts/patch_v31.py
 
       - name: Validate Codemagic YAML syntax
