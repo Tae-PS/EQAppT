@@ -21,6 +21,78 @@ jobs:
           test -n "$SPEC" || { echo "project.yml was not found inside the source ZIP"; exit 1; }
           echo "PROJECT_DIR=$(dirname "$SPEC")" >> "$GITHUB_ENV"
 
+      - name: Fix Swift compatibility errors in packaged source
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: python
+        run: |
+          from pathlib import Path
+
+          autoeq = Path("UI/Presets/AutoEqBrowserView.swift")
+          s = autoeq.read_text()
+          old = 'ContentUnavailableView.search(text: catalog.query.isEmpty ? "กรอง" : catalog.query)'
+          new = '''VStack(spacing: 8) {
+                              Image(systemName: "magnifyingglass")
+                                  .font(.largeTitle)
+                                  .foregroundStyle(.secondary)
+                              Text(catalog.query.isEmpty ? "ไม่มีข้อมูล" : "ไม่พบผลลัพธ์สำหรับ \\(catalog.query)")
+                                  .foregroundStyle(.secondary)
+                          }
+                          .frame(maxWidth: .infinity, minHeight: 120)'''
+          if old not in s:
+              raise SystemExit("AutoEqBrowserView: expected iOS 17 API call not found")
+          autoeq.write_text(s.replace(old, new, 1))
+
+          measurement = Path("Audio/Measurement/MeasurementEngine.swift")
+          s = measurement.read_text()
+          old_mode = "enum MeasurementMode: String, CaseIterable, Identifiable {"
+          new_mode = "enum MeasurementMode: String, CaseIterable, Identifiable, Codable {"
+          if old_mode not in s:
+              raise SystemExit("MeasurementMode declaration not found")
+          s = s.replace(old_mode, new_mode, 1)
+
+          old_phase = """    enum Phase: Equatable {
+          case idle
+          case preparing
+          case measuring(progress: Double)
+          case processing
+          case done(MeasurementResult)
+          case failed(String)
+      }"""
+          new_phase = """    enum Phase: Equatable {
+          case idle
+          case preparing
+          case measuring(progress: Double)
+          case processing
+          case done(MeasurementResult)
+          case failed(String)
+
+          static func == (lhs: Phase, rhs: Phase) -> Bool {
+              switch (lhs, rhs) {
+              case (.idle, .idle), (.preparing, .preparing), (.processing, .processing):
+                  return true
+              case let (.measuring(a), .measuring(b)):
+                  return a == b
+              case let (.done(a), .done(b)):
+                  return a.id == b.id
+              case let (.failed(a), .failed(b)):
+                  return a == b
+              default:
+                  return false
+              }
+          }
+      }"""
+          if old_phase not in s:
+              raise SystemExit("MeasurementEngine.Phase declaration not found")
+          s = s.replace(old_phase, new_phase, 1)
+          if "import Darwin" not in s:
+              s = s.replace("import Combine\n", "import Combine\nimport Darwin\n", 1)
+          old_log = "log(f / a.frequency) / log(b.frequency / a.frequency)"
+          new_log = "Darwin.log(f / a.frequency) / Darwin.log(b.frequency / a.frequency)"
+          if old_log not in s:
+              raise SystemExit("MeasurementEngine logarithm expression not found")
+          s = s.replace(old_log, new_log, 1)
+          measurement.write_text(s)
+          print("Applied 4 targeted Swift compile fixes.")
       - name: Install XcodeGen
         run: brew install xcodegen
 
