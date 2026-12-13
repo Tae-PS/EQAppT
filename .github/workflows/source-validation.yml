@@ -1,19 +1,19 @@
 name: EQApp Source Validation (No IPA)
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
     paths:
       - "EQApp-iOS-complete.zip"
       - "scripts/patch_v22.py"
       - "scripts/patch_v23.py"
       - "scripts/patch_v24.py"
+      - "scripts/patch_v25.py"
       - "scripts/patch_share_extension.py"
       - ".github/workflows/source-validation.yml"
   workflow_dispatch:
 
-# Keep only the newest source validation when several commits arrive quickly.
 concurrency:
-  group: eqapp-source-validation
+  group: eqapp-source-validation-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -21,8 +21,6 @@ permissions:
 
 jobs:
   validate-source:
-    # Source patching and Swift syntax parsing do not require Xcode or an iOS SDK.
-    # Ubuntu avoids the scarce macOS runner queue that previously left this job queued.
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     steps:
@@ -42,7 +40,7 @@ jobs:
       - name: Check patch script syntax
         run: |
           set -euo pipefail
-          python -m py_compile scripts/patch_v22.py scripts/patch_v23.py scripts/patch_v24.py scripts/patch_share_extension.py
+          python -m py_compile scripts/patch_v22.py scripts/patch_v23.py scripts/patch_v24.py scripts/patch_v25.py scripts/patch_share_extension.py
 
       - name: Extract packaged source
         shell: bash
@@ -64,10 +62,11 @@ jobs:
           python "$GITHUB_WORKSPACE/scripts/patch_v22.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v23.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v24.py"
+          python "$GITHUB_WORKSPACE/scripts/patch_v25.py"
           python "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
           grep -n 'CFBundleShortVersionString\|CFBundleVersion' project.yml
-          grep -q 'CFBundleShortVersionString: "2.5"' project.yml
-          grep -q 'CFBundleVersion: "25"' project.yml
+          grep -q 'CFBundleShortVersionString: "2.6"' project.yml
+          grep -q 'CFBundleVersion: "26"' project.yml
 
       - name: Parse Swift sources without building an app
         working-directory: ${{ env.PROJECT_DIR }}
@@ -84,5 +83,4 @@ jobs:
           echo "Parsed $count Swift files successfully."
 
       - name: Confirm no IPA packaging was run
-        run: |
-          echo "Source validation only: no xcodebuild, archive, IPA packaging, or signing."
+        run: echo "Source validation only: no xcodebuild, archive, IPA packaging, or signing."
