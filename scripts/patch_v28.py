@@ -258,8 +258,9 @@ path.write_text(source, encoding="utf-8")
 # 7) Expose working controls in DSP Console.
 path, source = read("UI/Common/DSPConsoleView.swift")
 lines = source.splitlines(keepends=True)
-section_index = next((i for i, line in enumerate(lines) if "private let sections = [" in line), None)
+section_index = next((i for i, line in enumerate(lines) if "sections" in line.lower() and "[" in line), None)
 if section_index is None:
+    print("Console declarations:", [line.strip() for line in lines if "SPACE" in line or "section" in line.lower()][:40])
     raise SystemExit("Console section list declaration not found")
 if '"ROUTE"' not in lines[section_index]:
     if '"SAVED"' in lines[section_index]:
