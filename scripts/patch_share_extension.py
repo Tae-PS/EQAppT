@@ -181,8 +181,8 @@ app_state.write_text(s)
 root = Path("UI/Common/RootTabView.swift")
 s = root.read_text()
 if "import UIKit" not in s:
-    s = s.replace("import SwiftUI", "import SwiftUI\\nimport UIKit", 1)
-anchor = "        .frame(maxWidth: .infinity, maxHeight: .infinity)\\n        .tint(.cyan)"
+    s = s.replace("import SwiftUI", "import SwiftUI\nimport UIKit", 1)
+anchor = "        .frame(maxWidth: .infinity, maxHeight: .infinity)\n        .tint(.cyan)"
 if anchor not in s:
     raise SystemExit("RootTabView lifecycle anchor not found")
 s = s.replace(anchor, '''        .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -211,7 +211,7 @@ web.write_text(s)
 # Show an actionable prompt when a link arrives; do not attempt to extract media from YouTube.
 library = Path("UI/Library/LibraryView.swift")
 s = library.read_text()
-s = s.replace("    @EnvironmentObject private var player: PlayerViewModel", "    @EnvironmentObject private var player: PlayerViewModel\\n    @EnvironmentObject private var appState: AppState\\n    @EnvironmentObject private var web: WebController", 1)
+s = s.replace("    @EnvironmentObject private var player: PlayerViewModel", "    @EnvironmentObject private var player: PlayerViewModel\n    @EnvironmentObject private var appState: AppState\n    @EnvironmentObject private var web: WebController", 1)
 anchor = "        .overlay { libraryImportOverlay }"
 if anchor not in s:
     raise SystemExit("LibraryView overlay anchor not found")
