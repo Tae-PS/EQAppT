@@ -1,4 +1,96 @@
 workflows:
+  eqapp-unsigned-ipa:
+    name: EQApp - Unsigned IPA v2.7
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Prepare source archive
+        script: |
+          set -euo pipefail
+          ARCHIVE="$CM_BUILD_DIR/EQApp-iOS-complete.zip"
+          test -s "$ARCHIVE"
+          unzip -tq "$ARCHIVE"
+          SOURCE_ROOT="$CM_BUILD_DIR/.eqapp-unsigned-source"
+          rm -rf "$SOURCE_ROOT"
+          mkdir -p "$SOURCE_ROOT"
+          unzip -q "$ARCHIVE" -d "$SOURCE_ROOT"
+          SPEC="$(find "$SOURCE_ROOT" -type f -name project.yml -print -quit)"
+          test -n "$SPEC" || { echo "project.yml not found in source archive"; exit 1; }
+          PROJECT_DIR="$(dirname "$SPEC")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$CM_ENV"
+          echo "Prepared source at $PROJECT_DIR"
+
+      - name: Apply all EQApp source patches
+        script: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          python3 "$CM_BUILD_DIR/scripts/patch_v22.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_v23.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_v24.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_v25.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_v26.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_share_extension.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_xcode_compat.py"
+          grep -q 'CFBundleShortVersionString: "2.7"' project.yml
+          grep -q 'CFBundleVersion: "27"' project.yml
+          test -s Tests/StereoGraphicEQPresetTests.swift
+
+      - name: Install XcodeGen and generate Xcode project
+        script: |
+          set -euo pipefail
+          brew install xcodegen
+          cd "$PROJECT_DIR"
+          xcodegen generate
+          test -d EQApp.xcodeproj
+
+      - name: Build iOS device app without code signing
+        script: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          xcodebuild \
+            -project EQApp.xcodeproj \
+            -scheme EQApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$CM_BUILD_DIR/DerivedData-Unsigned" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            build
+          APP_PATH="$CM_BUILD_DIR/DerivedData-Unsigned/Build/Products/Release-iphoneos/EQApp.app"
+          test -d "$APP_PATH" || { echo "Release iOS app bundle was not produced"; exit 1; }
+          test -s "$APP_PATH/Info.plist"
+          APP_EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")"
+          test -n "$APP_EXECUTABLE"
+          test -x "$APP_PATH/$APP_EXECUTABLE"
+          echo "APP_PATH=$APP_PATH" >> "$CM_ENV"
+          echo "APP_EXECUTABLE=$APP_EXECUTABLE" >> "$CM_ENV"
+
+      - name: Package and validate unsigned IPA
+        script: |
+          set -euo pipefail
+          PAYLOAD="$CM_BUILD_DIR/UnsignedPayload/Payload"
+          rm -rf "$CM_BUILD_DIR/UnsignedPayload" "$CM_BUILD_DIR/EQApp-Unsigned.ipa"
+          mkdir -p "$PAYLOAD"
+          ditto "$APP_PATH" "$PAYLOAD/EQApp.app"
+          (cd "$CM_BUILD_DIR/UnsignedPayload" && /usr/bin/zip -qry "$CM_BUILD_DIR/EQApp-Unsigned.ipa" Payload)
+          test -s "$CM_BUILD_DIR/EQApp-Unsigned.ipa"
+          unzip -tq "$CM_BUILD_DIR/EQApp-Unsigned.ipa"
+          ENTRY="$(unzip -Z1 "$CM_BUILD_DIR/EQApp-Unsigned.ipa" | grep -m1 '^Payload/EQApp.app/Info.plist$')"
+          test "$ENTRY" = "Payload/EQApp.app/Info.plist"
+          unzip -p "$CM_BUILD_DIR/EQApp-Unsigned.ipa" Payload/EQApp.app/Info.plist > "$CM_BUILD_DIR/IPA-Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$CM_BUILD_DIR/IPA-Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$CM_BUILD_DIR/IPA-Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$CM_BUILD_DIR/IPA-Info.plist"
+          echo "Unsigned IPA package validated: $CM_BUILD_DIR/EQApp-Unsigned.ipa"
+
+    artifacts:
+      - EQApp-Unsigned.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $CM_BUILD_DIR/DerivedData-Unsigned/Build/Products/Release-iphoneos/EQApp.app
   eqapp-simulator-tests:
     name: EQApp - iOS Simulator Tests (No Signing)
     max_build_duration: 120
