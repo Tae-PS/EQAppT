@@ -1,0 +1,86 @@
+workflows:
+  eqapp-adhoc-ipa:
+    name: EQApp - Ad Hoc IPA v2.7
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      ios_signing:
+        distribution_type: ad_hoc
+        bundle_identifier: com.eqapp.player.taeiiz
+      xcode: latest
+
+    scripts:
+      - name: Prepare source archive
+        script: |
+          set -euo pipefail
+          ARCHIVE="$CM_BUILD_DIR/EQApp-iOS-complete.zip"
+          test -s "$ARCHIVE"
+          unzip -tq "$ARCHIVE"
+          SOURCE_ROOT="$CM_BUILD_DIR/.eqapp-build-source"
+          rm -rf "$SOURCE_ROOT"
+          mkdir -p "$SOURCE_ROOT"
+          unzip -q "$ARCHIVE" -d "$SOURCE_ROOT"
+          SPEC="$(find "$SOURCE_ROOT" -type f -name project.yml -print -quit)"
+          test -n "$SPEC" || { echo "project.yml not found in source archive"; exit 1; }
+          PROJECT_DIR="$(dirname "$SPEC")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$CM_ENV"
+          echo "Prepared source at $PROJECT_DIR"
+
+      - name: Apply all EQApp source patches
+        script: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          python3 "$CM_BUILD_DIR/scripts/patch_v22.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_v23.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_v24.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_v25.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_v26.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_share_extension.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_xcode_compat.py"
+          grep -q 'CFBundleShortVersionString: "2.7"' project.yml
+          grep -q 'CFBundleVersion: "27"' project.yml
+          test -s Tests/StereoGraphicEQPresetTests.swift
+
+      - name: Generate Xcode project
+        script: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          xcodegen generate
+          test -d EQApp.xcodeproj
+
+      - name: Build and run iOS Simulator tests
+        script: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          DEVICE_ID="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); ds=[x for group in d["devices"].values() for x in group if x["isAvailable"] and x["name"].startswith("iPhone")]; print(ds[0]["udid"] if ds else "")')"
+          test -n "$DEVICE_ID" || { echo "No available iPhone simulator"; exit 1; }
+          xcodebuild test \
+            -project EQApp.xcodeproj \
+            -scheme EQApp \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -derivedDataPath "$CM_BUILD_DIR/DerivedData" \
+            -resultBundlePath "$CM_BUILD_DIR/EQAppTests.xcresult" \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Apply Ad Hoc signing profiles
+        script: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          xcode-project use-profiles
+
+      - name: Build signed Ad Hoc IPA
+        script: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          xcode-project build-ipa \
+            --project "$PROJECT_DIR/EQApp.xcodeproj" \
+            --scheme EQApp
+
+    artifacts:
+      - .eqapp-build-source/**/build/ios/ipa/*.ipa
+      - .eqapp-build-source/**/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.app
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
