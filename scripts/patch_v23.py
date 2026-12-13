@@ -106,11 +106,6 @@ if 'Button("EQ A")' not in cs:
         raise SystemExit("DSP Console: cannot insert bank selector")
     cs = cs.replace(selector_anchor, selector_anchor + selector, 1)
 
-if "เลือกจำนวนแบนด์" not in cs and "Label(\"\\(eq.bandCount) BAND\"" not in cs:
-    if selector_anchor not in cs:
-        raise SystemExit("DSP Console: cannot insert band selector")
-    cs = cs.replace(selector_anchor, selector_anchor + selector, 1)
-
 console_path.write_text(cs, encoding="utf-8")
 
 
