@@ -10,6 +10,10 @@ on:
       - ".github/workflows/source-validation.yml"
   workflow_dispatch:
 
+concurrency:
+  group: eqapp-source-validation
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
