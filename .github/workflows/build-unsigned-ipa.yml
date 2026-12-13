@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths-ignore: ['.source-review/**']
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -22,6 +25,25 @@ jobs:
           SPEC="$(find "$RUNNER_TEMP/eqapp-source" -name project.yml -type f | head -n 1)"
           test -n "$SPEC" || { echo "project.yml was not found inside the source ZIP"; exit 1; }
           echo "PROJECT_DIR=$(dirname "$SPEC")" >> "$GITHUB_ENV"
+
+      - name: Publish source files for implementation
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/.source-review"
+          for f in Models/Preset.swift Audio/Nodes/GraphicEQNode.swift Audio/AudioEngineManager.swift App/AppState.swift UI/EQ/GraphicEQView.swift UI/EQ/EQContainerView.swift UI/EQ/EQGraphView.swift UI/Common/DSPConsoleView.swift Audio/Analyzer/AnalyzerNode.swift Audio/Analyzer/FFTAnalyzer.swift; do
+            mkdir -p "$GITHUB_WORKSPACE/.source-review/$(dirname "$f")"
+            cp "$f" "$GITHUB_WORKSPACE/.source-review/$f"
+          done
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .source-review
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: expose EQ source for v2.2 implementation"
+            git push
+          fi
 
       - name: Export EQ source for implementation review
         working-directory: ${{ env.PROJECT_DIR }}
