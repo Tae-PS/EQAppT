@@ -193,29 +193,27 @@ s = s.replace(anchor, '''        .frame(maxWidth: .infinity, maxHeight: .infinit
         .tint(.cyan)''', 1)
 root.write_text(s)
 
-# Load the shared YouTube page inside the existing YouTube Music web tab.
-web = Path("UI/Web/YouTubeWebTab.swift")
-s = web.read_text()
-anchor = "    func goHome() {"
-if anchor not in s:
-    raise SystemExit("WebController goHome anchor not found")
-s = s.replace(anchor, '''    func loadSharedURL(_ url: URL) {
-        guard ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"].contains(url.host?.lowercased() ?? "") else { return }
-        webView.load(URLRequest(url: url))
-        didLoadHome = true
-    }
-
-''' + anchor, 1)
-web.write_text(s)
-
-# Show an actionable prompt when a link arrives; do not attempt to extract media from YouTube.
+# Add a dedicated download destination for incoming shared links.
 library = Path("UI/Library/LibraryView.swift")
 s = library.read_text()
-s = s.replace("    @EnvironmentObject private var player: PlayerViewModel", "    @EnvironmentObject private var player: PlayerViewModel\n    @EnvironmentObject private var appState: AppState\n    @EnvironmentObject private var web: WebController", 1)
-anchor = "        .overlay { libraryImportOverlay }"
-if anchor not in s:
-    raise SystemExit("LibraryView overlay anchor not found")
-s = s.replace(anchor, '''        .overlay { libraryImportOverlay }
+s = s.replace(
+    "    @EnvironmentObject private var player: PlayerViewModel",
+    "    @EnvironmentObject private var player: PlayerViewModel\n    @EnvironmentObject private var appState: AppState",
+    1)
+s = s.replace(
+'''        case youtube = "YouTube Music"
+        var id: String { rawValue }''',
+'''        case youtube = "YouTube Music"
+        case downloads = "ดาวน์โหลด"
+        var id: String { rawValue }''', 1)
+s = s.replace(
+'''        case .youtube: Color.clear
+        }''',
+'''        case .youtube: Color.clear
+        case .downloads: DownloadLinkView(initialURL: appState.incomingSharedURL)
+        }''', 1)
+s = s.replace(
+'''        .overlay { libraryImportOverlay }
         .confirmationDialog("ได้รับลิงก์ YouTube แล้ว", isPresented: Binding(
             get: { appState.incomingSharedURL != nil },
             set: { if !$0 { appState.incomingSharedURL = nil } }
@@ -231,7 +229,90 @@ s = s.replace(anchor, '''        .overlay { libraryImportOverlay }
             Button("ไว้ภายหลัง", role: .cancel) { appState.incomingSharedURL = nil }
         } message: {
             Text("ลิงก์ถูกส่งจากเมนูแชร์แล้ว การดาวน์โหลดเสียงจะทำได้เฉพาะแหล่งที่อนุญาตให้ดาวน์โหลด")
+        }''',
+'''        .overlay { libraryImportOverlay }
+        .onChange(of: appState.incomingSharedURL) { url in
+            if url != nil {
+                appState.selectedTab = .library
+                section = .downloads
+            }
         }''', 1)
 library.write_text(s)
+
+# Download screen accepts the shared URL and downloads authorized direct audio files.
+downloadView = Path("UI/Library/DownloadLinkView.swift")
+downloadView.write_text(r'''import SwiftUI
+
+struct DownloadLinkView: View {
+    let initialURL: URL?
+    @EnvironmentObject private var player: PlayerViewModel
+    @State private var linkText = ""
+    @State private var message: String?
+    @State private var isYouTubeLink = false
+
+    var body: some View {
+        Form {
+            Section("ลิงก์ที่แชร์มา") {
+                TextField("วางลิงก์ไฟล์เสียง https://…", text: $linkText, axis: .vertical)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                if isYouTubeLink {
+                    Label("ลิงก์ YouTube เป็นหน้าวิดีโอ ไม่ใช่ไฟล์เสียงโดยตรง", systemImage: "info.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                    Text("ระบบรับลิงก์และพามาหน้านี้ได้แล้ว แต่การแชร์ URL อย่างเดียวไม่สามารถดาวน์โหลดเสียงจาก YouTube ได้ ต้องใช้ไฟล์เสียงหรือลิงก์ดาวน์โหลดที่เจ้าของเนื้อหาอนุญาต")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Button {
+                    downloadAndPlay()
+                } label: {
+                    Label("ดาวน์โหลดและเล่นผ่าน EQ", systemImage: "arrow.down.circle.fill")
+                }
+                .disabled(linkText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isYouTubeLink)
+            }
+
+            if let message {
+                Section("สถานะ") { Text(message).font(.footnote) }
+            }
+
+            Section {
+                Text("รองรับลิงก์ไฟล์เสียงตรง เช่น MP3, M4A, AAC, WAV และ FLAC จากแหล่งที่อนุญาตให้ดาวน์โหลด ไฟล์จะถูกเก็บในแคชของแอป")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .onAppear { updateIncomingURL() }
+        .onChange(of: initialURL) { _ in updateIncomingURL() }
+        .onChange(of: linkText) { _ in validateYouTubeLink() }
+    }
+
+    private func updateIncomingURL() {
+        if let initialURL { linkText = initialURL.absoluteString }
+        validateYouTubeLink()
+    }
+
+    private func validateYouTubeLink() {
+        guard let url = URL(string: linkText.trimmingCharacters(in: .whitespacesAndNewlines)),
+              let host = url.host?.lowercased() else {
+            isYouTubeLink = false
+            return
+        }
+        isYouTubeLink = ["youtube.com", "www.youtube.com", "m.youtube.com",
+                         "music.youtube.com", "youtu.be"].contains(host)
+    }
+
+    private func downloadAndPlay() {
+        do {
+            let track = try DirectURLSource.makeTrack(from: linkText)
+            message = "เริ่มดาวน์โหลดเพลงลงแคชของแอปแล้ว เมื่อดาวน์โหลดและตรวจสอบไฟล์เสร็จจะเริ่มเล่นผ่าน EQ"
+            player.play(tracks: [track], startAt: 0)
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+}
+''')
 
 print("EQApp YouTube Share Extension patch applied")
