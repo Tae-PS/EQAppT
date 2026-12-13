@@ -1,6 +1,10 @@
 name: EQApp Source Validation (No IPA)
+
 on:
   push:
+    branches:
+      - main
+      - "feature/**"
     paths:
       - "EQApp-iOS-complete.zip"
       - "scripts/patch_v22.py"
@@ -10,79 +14,111 @@ on:
       - "scripts/patch_v26.py"
       - "scripts/patch_share_extension.py"
       - ".github/workflows/source-validation.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "EQApp-iOS-complete.zip"
+      - "scripts/**"
+      - ".github/workflows/source-validation.yml"
   workflow_dispatch:
-
-concurrency:
-  group: eqapp-source-validation
-  cancel-in-progress: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: eqapp-source-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate-source:
+    name: Validate packaged source and Swift syntax
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
 
-      - name: Set up Swift compiler (syntax validation only)
+      - name: Set up Swift
         uses: swift-actions/setup-swift@v2
         with:
           swift-version: "5.10"
 
-      - name: Check patch script syntax
-        run: |
-          set -euo pipefail
-          python -m py_compile scripts/patch_v22.py scripts/patch_v23.py scripts/patch_v24.py scripts/patch_v25.py scripts/patch_v26.py scripts/patch_share_extension.py
-
-      - name: Extract packaged source
+      - name: Validate Python patch scripts
         shell: bash
         run: |
-          set -euo pipefail
-          test -f EQApp-iOS-complete.zip
-          unzip -t EQApp-iOS-complete.zip
+          set -Eeuo pipefail
+          python -m py_compile \
+            scripts/patch_v22.py \
+            scripts/patch_v23.py \
+            scripts/patch_v24.py \
+            scripts/patch_v25.py \
+            scripts/patch_v26.py \
+            scripts/patch_share_extension.py
+
+      - name: Verify and extract source archive
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ARCHIVE="$GITHUB_WORKSPACE/EQApp-iOS-complete.zip"
+          test -s "$ARCHIVE"
+          unzip -tq "$ARCHIVE"
           mkdir -p "$RUNNER_TEMP/eqapp-source"
-          unzip -q EQApp-iOS-complete.zip -d "$RUNNER_TEMP/eqapp-source"
-          SPEC="$(find "$RUNNER_TEMP/eqapp-source" -name project.yml -type f -print -quit)"
-          test -n "$SPEC"
-          echo "PROJECT_DIR=$(dirname "$SPEC")" >> "$GITHUB_ENV"
+          unzip -q "$ARCHIVE" -d "$RUNNER_TEMP/eqapp-source"
+          SPEC="$(find "$RUNNER_TEMP/eqapp-source" -type f -name project.yml -print -quit)"
+          if [[ -z "$SPEC" ]]; then
+            echo "::error::project.yml was not found in EQApp-iOS-complete.zip"
+            exit 1
+          fi
+          PROJECT_DIR="$(dirname "$SPEC")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Source project located at: $PROJECT_DIR"
 
-      - name: Apply source update patches (no packaging)
-        working-directory: ${{ env.PROJECT_DIR }}
+      - name: Apply all source patches in order
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          cd "$PROJECT_DIR"
           python "$GITHUB_WORKSPACE/scripts/patch_v22.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v23.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v24.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v25.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v26.py"
           python "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
-          grep -n 'CFBundleShortVersionString\|CFBundleVersion' project.yml
-          grep -q 'CFBundleShortVersionString: "2.7"' project.yml
-          grep -q 'CFBundleVersion: "27"' project.yml
-          test -f Tests/StereoGraphicEQPresetTests.swift
 
-      - name: Parse Swift sources without building an app
-        working-directory: ${{ env.PROJECT_DIR }}
+      - name: Verify expected v2.7 outputs
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          cd "$PROJECT_DIR"
+          grep -q 'CFBundleShortVersionString: "2.7"' project.yml
+          grep -q 'CFBundleVersion: "27"' project.yml
+          test -s Tests/StereoGraphicEQPresetTests.swift
+          echo "v2.7 version metadata and stereo preset tests are present."
+
+      - name: Parse every Swift source file
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd "$PROJECT_DIR"
           count=0
           while IFS= read -r -d '' file; do
-            echo "Parsing $file"
             swiftc -parse "$file"
             count=$((count + 1))
-          done < <(find . -name '*.swift' -print0)
-          test "$count" -gt 0
-          echo "Parsed $count Swift files successfully."
+          done < <(find . -type f -name '*.swift' -print0)
+          if (( count == 0 )); then
+            echo "::error::No Swift source files were found after patching."
+            exit 1
+          fi
+          echo "Successfully parsed $count Swift files."
 
-      - name: Confirm no IPA packaging was run
-        run: echo "Source validation only: no xcodebuild, archive, IPA packaging, or signing."
+      - name: Confirm this workflow does not build or sign an IPA
+        run: |
+          echo "Source validation only."
+          echo "No Xcode archive, IPA packaging, provisioning, or code signing was run."
