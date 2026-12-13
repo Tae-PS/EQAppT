@@ -245,15 +245,14 @@ s = s.replace("            case .online, .youtube:\\n                EmptyView()
 # The packaged LibraryView can differ slightly from source-review indentation.
 # Guarantee the toolbar switch handles the Downloads enum case before Xcode compiles.
 if "case .online, .youtube, .downloads:" not in s:
-    import re
-    s, count = re.subn(
-        r"(?m)^(\\s*)case \\.online, \\.youtube:(?=\\s*\\n\\s*EmptyView\\(\\))",
-        r"\\1case .online, .youtube, .downloads:",
-        s,
-        count=1,
-    )
-    if count != 1:
+    lines = s.splitlines()
+    for index, line in enumerate(lines):
+        if "case .online, .youtube:" in line and index + 1 < len(lines) and "EmptyView()" in lines[index + 1]:
+            lines[index] = line.replace("case .online, .youtube:", "case .online, .youtube, .downloads:")
+            break
+    else:
         raise SystemExit("LibraryView toolbar switch is missing Downloads case and could not be patched")
+    s = "\n".join(lines) + "\n"
 library.write_text(s)
 
 # Download screen accepts the shared URL and downloads authorized direct audio files.
