@@ -1,0 +1,127 @@
+name: EQApp Unsigned IPA Build
+
+on:
+  push:
+    branches:
+      - "feature/**"
+    paths:
+      - "EQApp-iOS-complete.zip"
+      - "scripts/**"
+      - ".github/workflows/unsigned-ipa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-unsigned-ipa:
+    name: Build EQApp v2.7 unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          xcode-select -p
+          xcodebuild -version
+          brew install xcodegen
+
+      - name: Extract project archive
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ARCHIVE="$GITHUB_WORKSPACE/EQApp-iOS-complete.zip"
+          test -s "$ARCHIVE"
+          unzip -tq "$ARCHIVE"
+          mkdir -p "$RUNNER_TEMP/eqapp-source"
+          unzip -q "$ARCHIVE" -d "$RUNNER_TEMP/eqapp-source"
+          SPEC="$(find "$RUNNER_TEMP/eqapp-source" -type f -name project.yml -print -quit)"
+          test -n "$SPEC" || { echo "::error::project.yml not found in source archive"; exit 1; }
+          PROJECT_DIR="$(dirname "$SPEC")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Project source: $PROJECT_DIR"
+
+      - name: Apply EQApp patches
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd "$PROJECT_DIR"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v22.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v23.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v24.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v25.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v26.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_xcode_compat.py"
+          grep -q 'CFBundleShortVersionString: "2.7"' project.yml
+          grep -q 'CFBundleVersion: "27"' project.yml
+          test -s Tests/StereoGraphicEQPresetTests.swift
+
+      - name: Generate Xcode project
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd "$PROJECT_DIR"
+          xcodegen generate
+          test -d EQApp.xcodeproj
+          xcodebuild -list -project EQApp.xcodeproj
+
+      - name: Build iOS app without signing
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd "$PROJECT_DIR"
+          set -o pipefail
+          xcodebuild \
+            -project EQApp.xcodeproj \
+            -scheme EQApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData-Unsigned" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            build 2>&1 | tee "$RUNNER_TEMP/eqapp-xcodebuild.log"
+          APP_PATH="$RUNNER_TEMP/DerivedData-Unsigned/Build/Products/Release-iphoneos/EQApp.app"
+          test -d "$APP_PATH" || { echo "::error::EQApp.app was not produced"; exit 1; }
+          test -s "$APP_PATH/Info.plist"
+          APP_EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")"
+          test -x "$APP_PATH/$APP_EXECUTABLE"
+          echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
+
+      - name: Package and verify IPA
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          OUT="$GITHUB_WORKSPACE/output"
+          rm -rf "$OUT"
+          mkdir -p "$OUT/Payload"
+          ditto "$APP_PATH" "$OUT/Payload/EQApp.app"
+          (cd "$OUT" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/EQApp-Unsigned-v2.7.ipa" Payload)
+          test -s "$GITHUB_WORKSPACE/EQApp-Unsigned-v2.7.ipa"
+          unzip -tq "$GITHUB_WORKSPACE/EQApp-Unsigned-v2.7.ipa"
+          unzip -p "$GITHUB_WORKSPACE/EQApp-Unsigned-v2.7.ipa" Payload/EQApp.app/Info.plist > "$RUNNER_TEMP/IPA-Info.plist"
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$RUNNER_TEMP/IPA-Info.plist")"
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$RUNNER_TEMP/IPA-Info.plist")"
+          BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$RUNNER_TEMP/IPA-Info.plist")"
+          echo "Bundle ID: $BUNDLE_ID"
+          echo "Version: $VERSION ($BUILD)"
+          test "$BUNDLE_ID" = "com.eqapp.player.taeiiz"
+          test "$VERSION" = "2.7"
+          test "$BUILD" = "27"
+          unzip -Z1 "$GITHUB_WORKSPACE/EQApp-Unsigned-v2.7.ipa" | grep -q '^Payload/EQApp.app/Info.plist$'
+
+      - name: Upload unsigned IPA and build log
+        uses: actions/upload-artifact@v4
+        with:
+          name: EQApp-Unsigned-v2.7
+          path: |
+            EQApp-Unsigned-v2.7.ipa
+            ${{ runner.temp }}/eqapp-xcodebuild.log
+          if-no-files-found: error
+          retention-days: 14
