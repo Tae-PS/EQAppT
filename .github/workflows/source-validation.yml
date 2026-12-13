@@ -7,6 +7,7 @@ on:
       - "feature/**"
     paths:
       - "EQApp-iOS-complete.zip"
+      - "codemagic.yaml"
       - "scripts/patch_v22.py"
       - "scripts/patch_v23.py"
       - "scripts/patch_v24.py"
