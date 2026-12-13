@@ -1,163 +1,114 @@
-name: EQApp Manual IPA (v2.7)
-# IPA build is intentionally manual-only. Repository updates must never start a build.
+name: EQApp Manual Unsigned IPA Build
+
 on:
   workflow_dispatch:
+
 permissions:
   contents: read
 
 jobs:
-  build:
+  build-unsigned-ipa:
+    name: Build EQApp v2.7 unsigned IPA (manual)
     runs-on: macos-15
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check and extract source package
+      - name: Select Xcode and install XcodeGen
         shell: bash
         run: |
-          set -euo pipefail
-          test -f EQApp-iOS-complete.zip || { echo "EQApp-iOS-complete.zip is missing from repository root"; exit 1; }
-          unzip -t EQApp-iOS-complete.zip
-          mkdir -p "$RUNNER_TEMP/eqapp-source"
-          unzip -q EQApp-iOS-complete.zip -d "$RUNNER_TEMP/eqapp-source"
-          SPEC="$(find "$RUNNER_TEMP/eqapp-source" -name project.yml -type f | head -n 1)"
-          test -n "$SPEC" || { echo "project.yml was not found inside the source ZIP"; exit 1; }
-          echo "PROJECT_DIR=$(dirname "$SPEC")" >> "$GITHUB_ENV"
+          set -Eeuo pipefail
+          xcode-select -p
+          xcodebuild -version
+          brew install xcodegen
 
-      - name: Apply EQApp v2.3–v2.7 source patches
-        working-directory: ${{ env.PROJECT_DIR }}
+      - name: Extract source archive
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          ARCHIVE="$GITHUB_WORKSPACE/EQApp-iOS-complete.zip"
+          test -s "$ARCHIVE"
+          unzip -tq "$ARCHIVE"
+          mkdir -p "$RUNNER_TEMP/eqapp-source"
+          unzip -q "$ARCHIVE" -d "$RUNNER_TEMP/eqapp-source"
+          SPEC="$(find "$RUNNER_TEMP/eqapp-source" -type f -name project.yml -print -quit)"
+          test -n "$SPEC" || { echo "::error::project.yml not found"; exit 1; }
+          PROJECT_DIR="$(dirname "$SPEC")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Apply all EQApp patches
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd "$PROJECT_DIR"
           python3 "$GITHUB_WORKSPACE/scripts/patch_v22.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_v23.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_v24.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_v25.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_v26.py"
-          grep -n 'CFBundleShortVersionString\|CFBundleVersion' project.yml
+          python3 "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_xcode_compat.py"
           grep -q 'CFBundleShortVersionString: "2.7"' project.yml
           grep -q 'CFBundleVersion: "27"' project.yml
-
-      - name: Add YouTube Share Extension
-        working-directory: ${{ env.PROJECT_DIR }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
-          grep -n 'EQAppShareExtension\|CODE_SIGN_ENTITLEMENTS' project.yml
-
-      - name: Fix Swift compatibility errors in packaged source
-        working-directory: ${{ env.PROJECT_DIR }}
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          autoeq = Path("UI/Presets/AutoEqBrowserView.swift")
-          s = autoeq.read_text()
-          old = 'ContentUnavailableView.search(text: catalog.query.isEmpty ? "กรอง" : catalog.query)'
-          new = """VStack(spacing: 8) {
-                              Image(systemName: "magnifyingglass")
-                                  .font(.largeTitle)
-                                  .foregroundStyle(.secondary)
-                              Text(catalog.query.isEmpty ? "ไม่มีข้อมูล" : "ไม่พบผลลัพธ์สำหรับ \\(catalog.query)")
-                                  .foregroundStyle(.secondary)
-                          }
-                          .frame(maxWidth: .infinity, minHeight: 120)"""
-          if old not in s:
-              raise SystemExit("AutoEqBrowserView: expected iOS 17 API call not found")
-          autoeq.write_text(s.replace(old, new, 1))
-
-          measurement = Path("Audio/Measurement/MeasurementEngine.swift")
-          s = measurement.read_text()
-          old_mode = "enum MeasurementMode: String, CaseIterable, Identifiable {"
-          if old_mode not in s:
-              raise SystemExit("MeasurementMode declaration not found")
-          s = s.replace(old_mode, "enum MeasurementMode: String, CaseIterable, Identifiable, Codable {", 1)
-
-          old_phase = """    enum Phase: Equatable {
-                  case idle
-                  case preparing
-                  case measuring(progress: Double)
-                  case processing
-                  case done(MeasurementResult)
-                  case failed(String)
-              }"""
-          new_phase = """    enum Phase: Equatable {
-                  case idle
-                  case preparing
-                  case measuring(progress: Double)
-                  case processing
-                  case done(MeasurementResult)
-                  case failed(String)
-
-                  static func == (lhs: Phase, rhs: Phase) -> Bool {
-                      switch (lhs, rhs) {
-                      case (.idle, .idle), (.preparing, .preparing), (.processing, .processing):
-                          return true
-                      case let (.measuring(a), .measuring(b)):
-                          return a == b
-                      case let (.done(a), .done(b)):
-                          return a.id == b.id
-                      case let (.failed(a), .failed(b)):
-                          return a == b
-                      default:
-                          return false
-                      }
-                  }
-              }"""
-          if old_phase not in s:
-              raise SystemExit("MeasurementEngine.Phase declaration not found")
-          s = s.replace(old_phase, new_phase, 1)
-          if "import Darwin" not in s:
-              s = s.replace("import Combine\\n", "import Combine\\nimport Darwin\\n", 1)
-          old_log = "log(f / a.frequency) / log(b.frequency / a.frequency)"
-          if old_log not in s:
-              raise SystemExit("MeasurementEngine logarithm expression not found")
-          s = s.replace(old_log, "Darwin.log(f / a.frequency) / Darwin.log(b.frequency / a.frequency)", 1)
-          measurement.write_text(s)
-          print("Applied compatibility fixes.")
-          PY
-      - name: Install XcodeGen
-        run: brew install xcodegen
+          test -s Tests/StereoGraphicEQPresetTests.swift
 
       - name: Generate Xcode project
-        working-directory: ${{ env.PROJECT_DIR }}
-        run: xcodegen generate
-
-      - name: Print source context for compiler errors
-        working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
         run: |
-          echo "=== AutoEqBrowserView.swift ==="
-          nl -ba UI/Presets/AutoEqBrowserView.swift | sed -n '65,100p'
-          echo "=== MeasurementEngine.swift (types) ==="
-          nl -ba Audio/Measurement/MeasurementEngine.swift | sed -n '1,90p'
-          echo "=== MeasurementEngine.swift (logger call) ==="
-          nl -ba Audio/Measurement/MeasurementEngine.swift | sed -n '290,320p'
+          set -Eeuo pipefail
+          cd "$PROJECT_DIR"
+          xcodegen generate
+          test -d EQApp.xcodeproj
+          xcodebuild -list -project EQApp.xcodeproj
 
-      - name: Build unsigned iOS app
-        working-directory: ${{ env.PROJECT_DIR }}
+      - name: Build iOS app without signing
+        shell: bash
         run: |
+          set -Eeuo pipefail
+          cd "$PROJECT_DIR"
           set -o pipefail
-          xcodebuild -project EQApp.xcodeproj -scheme EQApp -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee "$RUNNER_TEMP/xcodebuild.log"
+          xcodebuild \
+            -project EQApp.xcodeproj \
+            -scheme EQApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData-Unsigned" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            build 2>&1 | tee "$RUNNER_TEMP/eqapp-xcodebuild.log"
+          APP_PATH="$RUNNER_TEMP/DerivedData-Unsigned/Build/Products/Release-iphoneos/EQApp.app"
+          test -d "$APP_PATH"
+          test -s "$APP_PATH/Info.plist"
+          APP_EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")"
+          test -x "$APP_PATH/$APP_EXECUTABLE"
+          echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
 
-      - name: Package unsigned IPA
+      - name: Package and validate unsigned IPA
         shell: bash
         run: |
-          set -euo pipefail
-          APP="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/EQApp.app"
-          test -d "$APP" || { echo "EQApp.app was not produced"; exit 1; }
-          mkdir -p "$RUNNER_TEMP/ipa/Payload"
-          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/EQApp.app"
-          cd "$RUNNER_TEMP/ipa"
-          /usr/bin/zip -qry "$GITHUB_WORKSPACE/EQApp-v2.7-unsigned.ipa" Payload
-          unzip -t "$GITHUB_WORKSPACE/EQApp-v2.7-unsigned.ipa"
+          set -Eeuo pipefail
+          OUT="$GITHUB_WORKSPACE/output"
+          rm -rf "$OUT"
+          mkdir -p "$OUT/Payload"
+          ditto "$APP_PATH" "$OUT/Payload/EQApp.app"
+          (cd "$OUT" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/EQApp-v2.7-unsigned.ipa" Payload)
+          test -s "$GITHUB_WORKSPACE/EQApp-v2.7-unsigned.ipa"
+          unzip -tq "$GITHUB_WORKSPACE/EQApp-v2.7-unsigned.ipa"
+          unzip -p "$GITHUB_WORKSPACE/EQApp-v2.7-unsigned.ipa" Payload/EQApp.app/Info.plist > "$RUNNER_TEMP/IPA-Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$RUNNER_TEMP/IPA-Info.plist")" = "com.eqapp.player.taeiiz"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$RUNNER_TEMP/IPA-Info.plist")" = "2.7"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$RUNNER_TEMP/IPA-Info.plist")" = "27"
+          unzip -Z1 "$GITHUB_WORKSPACE/EQApp-v2.7-unsigned.ipa" | grep -q '^Payload/EQApp.app/Info.plist$'
 
-      - name: Upload unsigned IPA
+      - name: Upload unsigned IPA and build log
         uses: actions/upload-artifact@v4
         with:
-          name: EQApp-v2.7-unsigned-IPA
-          path: EQApp-v2.7-unsigned.ipa
+          name: EQApp-v2.7-unsigned-IPA-manual
+          path: |
+            EQApp-v2.7-unsigned.ipa
+            ${{ runner.temp }}/eqapp-xcodebuild.log
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
