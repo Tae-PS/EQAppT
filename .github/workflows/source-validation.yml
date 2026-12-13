@@ -5,7 +5,8 @@ on:
     paths:
       - "EQApp-iOS-complete.zip"
       - "scripts/patch_v22.py"
-      - "scripts/patch_v23.py"\n      - "scripts/patch_v24.py"
+      - "scripts/patch_v23.py"
+      - "scripts/patch_v24.py"
       - "scripts/patch_share_extension.py"
       - ".github/workflows/source-validation.yml"
   workflow_dispatch:
@@ -47,7 +48,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 "$GITHUB_WORKSPACE/scripts/patch_v22.py"
-          python3 "$GITHUB_WORKSPACE/scripts/patch_v23.py"\n          python3 "$GITHUB_WORKSPACE/scripts/patch_v24.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v23.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v24.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
           grep -n 'CFBundleShortVersionString\|CFBundleVersion' project.yml
           grep -q 'CFBundleShortVersionString: "2.5"' project.yml
