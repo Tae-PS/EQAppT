@@ -286,7 +286,7 @@ if 'case "ROUTE":' not in source:
     source = source.replace(label_anchor, 'case "ROUTE": return "จัดการช่องเสียง"' + chr(10) + '        ' + label_anchor, 1)
 
 icon_anchor = 'case "SPACE": return "circle.lefthalf.filled"'
-if 'case "ROUTE": return' not in source:
+if 'case "ROUTE": return "arrow.left.arrow.right"' not in source:
     if icon_anchor not in source:
         raise SystemExit("Console section icon anchor not found")
     source = source.replace(icon_anchor, 'case "ROUTE": return "arrow.left.arrow.right"' + chr(10) + '        ' + icon_anchor, 1)
