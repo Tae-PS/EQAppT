@@ -1,9 +1,7 @@
 name: EQApp v2.3 IPA
+# IPA build is intentionally manual-only. Repository updates must never start a build.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths-ignore: ['.source-review/**']
 permissions:
   contents: write
 
