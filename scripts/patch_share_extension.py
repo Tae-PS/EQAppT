@@ -216,7 +216,7 @@ anchor = "        .overlay { libraryImportOverlay }"
 if anchor not in s:
     raise SystemExit("LibraryView overlay anchor not found")
 s = s.replace(anchor, '''        .overlay { libraryImportOverlay }
-        .alert("ได้รับลิงก์ YouTube แล้ว", isPresented: Binding(
+        .confirmationDialog("ได้รับลิงก์ YouTube แล้ว", isPresented: Binding(
             get: { appState.incomingSharedURL != nil },
             set: { if !$0 { appState.incomingSharedURL = nil } }
         )) {
