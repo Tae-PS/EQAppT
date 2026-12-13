@@ -1,0 +1,55 @@
+name: EQApp Unsigned IPA
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check and extract source package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f EQApp-iOS-complete.zip || { echo "EQApp-iOS-complete.zip is missing from repository root"; exit 1; }
+          unzip -t EQApp-iOS-complete.zip
+          mkdir -p "$RUNNER_TEMP/eqapp-source"
+          unzip -q EQApp-iOS-complete.zip -d "$RUNNER_TEMP/eqapp-source"
+          SPEC="$(find "$RUNNER_TEMP/eqapp-source" -name project.yml -type f | head -n 1)"
+          test -n "$SPEC" || { echo "project.yml was not found inside the source ZIP"; exit 1; }
+          echo "PROJECT_DIR=$(dirname "$SPEC")" >> "$GITHUB_ENV"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -o pipefail
+          xcodebuild -project EQApp.xcodeproj -scheme EQApp -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/EQApp.app"
+          test -d "$APP" || { echo "EQApp.app was not produced"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/EQApp.app"
+          cd "$RUNNER_TEMP/ipa"
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/EQApp-unsigned.ipa" Payload
+          unzip -t "$GITHUB_WORKSPACE/EQApp-unsigned.ipa"
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: EQApp-unsigned-IPA
+          path: EQApp-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
