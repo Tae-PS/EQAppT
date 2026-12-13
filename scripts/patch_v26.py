@@ -284,4 +284,48 @@ if 'CFBundleShortVersionString: "2.7"' not in s or 'CFBundleVersion: "27"' not i
     raise SystemExit("Could not set EQApp version 2.7 / build 27")
 project.write_text(s, encoding="utf-8")
 
+Path("Tests/StereoGraphicEQPresetTests.swift").write_text(r'''import XCTest
+@testable import EQApp
+
+@MainActor
+final class StereoGraphicEQPresetTests: XCTestCase {
+    func testStereoPresetJSONRoundTrip() throws {
+        let sourceSuite = "EQApp.StereoPreset.Source.\\(UUID().uuidString)"
+        let targetSuite = "EQApp.StereoPreset.Target.\\(UUID().uuidString)"
+        let sourceDefaults = try XCTUnwrap(UserDefaults(suiteName: sourceSuite))
+        let targetDefaults = try XCTUnwrap(UserDefaults(suiteName: targetSuite))
+        defer {
+            sourceDefaults.removePersistentDomain(forName: sourceSuite)
+            targetDefaults.removePersistentDomain(forName: targetSuite)
+        }
+
+        let source = GraphicEQNode(defaults: sourceDefaults)
+        source.setBandCount(5)
+        source.setGain(band: 0, db: 3, bank: .a)
+        source.setGain(band: 1, db: -4, bank: .b)
+        source.setBandMuted(2, muted: true, bank: .a)
+        source.setPreamp(db: -2)
+
+        let data = try source.exportStereoPreset(named: "Round Trip")
+        let restored = GraphicEQNode(defaults: targetDefaults)
+        try restored.importStereoPreset(from: data)
+
+        XCTAssertEqual(restored.bandCount, 5)
+        XCTAssertEqual(restored.gainsA[0], 3)
+        XCTAssertEqual(restored.gainsB[1], -4)
+        XCTAssertTrue(restored.mutedA[2])
+        XCTAssertEqual(restored.preampDB, -2)
+        XCTAssertEqual(restored.activePresetName, "Round Trip")
+    }
+
+    func testInvalidStereoPresetIsRejected() throws {
+        let suite = "EQApp.StereoPreset.Invalid.\\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let eq = GraphicEQNode(defaults: defaults)
+        XCTAssertThrowsError(try eq.importStereoPreset(from: Data("{}".utf8)))
+    }
+}
+''', encoding="utf-8")
+
 print("EQApp v2.7 stereo preset and live DSP synchronization patch applied")
