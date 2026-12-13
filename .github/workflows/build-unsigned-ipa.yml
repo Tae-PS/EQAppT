@@ -1,4 +1,4 @@
-name: EQApp v2.3 IPA
+name: EQApp Manual IPA (v2.4)
 # IPA build is intentionally manual-only. Repository updates must never start a build.
 on:
   workflow_dispatch:
@@ -24,12 +24,13 @@ jobs:
           test -n "$SPEC" || { echo "project.yml was not found inside the source ZIP"; exit 1; }
           echo "PROJECT_DIR=$(dirname "$SPEC")" >> "$GITHUB_ENV"
 
-      - name: Apply EQApp v2.3 feature patch
+      - name: Apply EQApp v2.3 and v2.4 source patches
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
         run: |
           set -euo pipefail
           python3 "$GITHUB_WORKSPACE/scripts/patch_v22.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v23.py"
           grep -n 'CFBundleShortVersionString\|CFBundleVersion' project.yml
 
       - name: Add YouTube Share Extension
@@ -198,13 +199,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/EQApp.app"
           cd "$RUNNER_TEMP/ipa"
-          /usr/bin/zip -qry "$GITHUB_WORKSPACE/EQApp-v2.3-unsigned.ipa" Payload
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/EQApp-v2.4-unsigned.ipa" Payload
           unzip -t "$GITHUB_WORKSPACE/EQApp-v2.3-unsigned.ipa"
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
-          name: EQApp-v2.3-unsigned-IPA
+          name: EQApp-v2.4-unsigned-IPA
           path: EQApp-v2.3-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
