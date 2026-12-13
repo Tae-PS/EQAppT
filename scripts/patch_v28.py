@@ -257,19 +257,27 @@ path.write_text(source, encoding="utf-8")
 
 # 7) Expose working controls in DSP Console.
 path, source = read("UI/Common/DSPConsoleView.swift")
-section_match = re.search(r'(?m)^(?P<indent>[ \\t]*)private let sections = \\[(?P<items>[^\\]]*)\\]', source)
-if not section_match:
+lines = source.splitlines(keepends=True)
+section_index = next((i for i, line in enumerate(lines) if "private let sections = [" in line), None)
+if section_index is None:
     raise SystemExit("Console section list declaration not found")
-section_items = section_match.group("items")
-if '"ROUTE"' not in section_items:
-    if '"SAVED"' in section_items:
-        section_items = section_items.replace('"SAVED"', '"ROUTE", "SAVED"', 1)
+if '"ROUTE"' not in lines[section_index]:
+    if '"SAVED"' in lines[section_index]:
+        lines[section_index] = lines[section_index].replace('"SAVED"', '"ROUTE", "SAVED"', 1)
     else:
-        section_items = section_items.rstrip() + ', "ROUTE"'
-    source = source[:section_match.start("items")] + section_items + source[section_match.end("items"):]
+        lines[section_index] = lines[section_index].replace("]", ', "ROUTE"]', 1)
 
+source = "".join(lines)
 if 'selectedSection == "ROUTE"' not in source:
-    space_match = re.search(r'(?m)^(?P<indent>[ \\t]*)else if selectedSection == "SPACE" \\{ spaceSection \\}\\s*
+    lines = source.splitlines(keepends=True)
+    space_index = next((i for i, line in enumerate(lines)
+                        if 'else if selectedSection == "SPACE" { spaceSection }' in line), None)
+    if space_index is None:
+        raise SystemExit("Console SPACE branch insertion point not found")
+    indent = lines[space_index][:len(lines[space_index]) - len(lines[space_index].lstrip())]
+    lines.insert(space_index + 1, indent + 'else if selectedSection == "ROUTE" { channelMatrixSection }\\n')
+    source = "".join(lines)
+
 source = insert_once(source, "    private var signalSection: some View {\n", r'''    private var channelMatrixSection: some View {
         let matrix = appState.engine.channelMatrix
         return VStack(alignment: .leading, spacing: 12) {
