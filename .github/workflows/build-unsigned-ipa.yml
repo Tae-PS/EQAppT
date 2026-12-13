@@ -31,6 +31,20 @@ jobs:
           find . -name '*.swift' | grep -Ei 'EQ|DSP|Spectrum|Analyzer|Player|Audio' | sort || true
           echo "=== EQ/spectrum declarations ==="
           grep -RniE 'Graphic EQ|GraphicEQ|Equalizer|spectrum|FFT|frequencyBins|EQView' --include='*.swift' . | head -n 240 || true
+          echo "=== GraphicEQSpec source ==="
+          SPEC_FILE="$(grep -RnlE 'enum GraphicEQSpec|struct GraphicEQSpec' --include='*.swift' . | head -n 1)"
+          echo "SPEC_FILE=$SPEC_FILE"
+          test -n "$SPEC_FILE" && cat "$SPEC_FILE"
+          echo "=== GraphicEQNode ==="
+          cat Audio/Nodes/GraphicEQNode.swift
+          echo "=== GraphicEQView ==="
+          cat UI/EQ/GraphicEQView.swift
+          echo "=== EQContainerView ==="
+          cat UI/EQ/EQContainerView.swift
+          echo "=== ParametricEQNode ==="
+          cat Audio/Nodes/ParametricEQNode.swift
+          echo "=== DSP Console EQ section ==="
+          sed -n '120,180p' UI/Common/DSPConsoleView.swift
 
       - name: Fix Swift compatibility errors in packaged source
         working-directory: ${{ env.PROJECT_DIR }}
