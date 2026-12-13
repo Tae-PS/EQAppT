@@ -26,10 +26,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: eqapp-source-validation-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   validate-source:
     name: Validate packaged source and Swift syntax
