@@ -8,10 +8,10 @@ def read(path):
     return p, p.read_text(encoding="utf-8")
 
 def insert_once(source, anchor, addition, label):
+    if addition.strip() in source:
+        return source
     count = source.count(anchor)
     if count == 0:
-        if addition.strip() in source:
-            return source
         raise SystemExit(f"{label}: insertion anchor not found")
     if count != 1:
         raise SystemExit(f"{label}: expected one anchor, found {count}")
