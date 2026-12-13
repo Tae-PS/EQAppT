@@ -185,7 +185,8 @@ final class MeasurementEngine: ObservableObject {
         try await Task.sleep(nanoseconds: UInt64((duration + 0.4) * 1_000_000_000))
 
         probe.stop()
-        teardownProbe()
+        // Remove the input tap/player but retain captured PCM until analysis finishes.
+        teardownProbe(clearCapture: false)
         phase = .processing
 
         let result = try processCapture(sampleRate: inFormat.sampleRate)
@@ -193,7 +194,7 @@ final class MeasurementEngine: ObservableObject {
         phase = .done(result)
     }
 
-    private func teardownProbe() {
+    private func teardownProbe(clearCapture: Bool = true) {
         if installedTap {
             engine.inputNode.removeTap(onBus: 0)
             installedTap = false
@@ -204,12 +205,15 @@ final class MeasurementEngine: ObservableObject {
             engine.detach(p)
             player = nil
         }
-        captureBuffers.removeAll()
+        if clearCapture {
+            captureBuffers.removeAll(keepingCapacity: true)
+        }
     }
 
     // MARK: - Analysis (relative magnitude, log bins)
 
     private func processCapture(sampleRate: Double) throws -> MeasurementResult {
+        defer { captureBuffers.removeAll(keepingCapacity: true) }
         var samples: [Float] = []
         samples.reserveCapacity(captureBuffers.reduce(0) { $0 + Int($1.frameLength) })
         for buf in captureBuffers {
