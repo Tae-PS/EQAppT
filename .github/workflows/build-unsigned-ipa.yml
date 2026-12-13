@@ -32,10 +32,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/.source-review"
-          for f in Models/Preset.swift Audio/Nodes/GraphicEQNode.swift Audio/AudioEngineManager.swift App/AppState.swift UI/EQ/GraphicEQView.swift UI/EQ/EQContainerView.swift UI/EQ/EQGraphView.swift UI/Common/DSPConsoleView.swift Audio/Analyzer/AnalyzerNode.swift Audio/Analyzer/FFTAnalyzer.swift; do
+          while IFS= read -r f; do
             mkdir -p "$GITHUB_WORKSPACE/.source-review/$(dirname "$f")"
             cp "$f" "$GITHUB_WORKSPACE/.source-review/$f"
-          done
+          done < <(find . -name '*.swift' -type f -print)
+          cp project.yml "$GITHUB_WORKSPACE/.source-review/project.yml"
           cd "$GITHUB_WORKSPACE"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
