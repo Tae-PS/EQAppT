@@ -15,6 +15,117 @@ def replace_once(path: str, old: str, new: str, label: str) -> None:
 replace_once(
     "Audio/Nodes/GraphicEQNode.swift",
     "struct EQSnapshot: Codable {",
+    """struct GraphicEQHistoryState {
+    var bandCount: Int
+    var gainsA: [Float]
+    var gainsB: [Float]
+    var mutedA: [Bool]
+    var mutedB: [Bool]
+    var preampDB: Float
+    var isBypassed: Bool
+    var activePresetName: String?
+    var selectedBank: EQBank
+}
+
+struct EQSnapshot: Codable {""",
+    "Full stereo EQ history state"
+)
+
+replace_once(
+    "Audio/Nodes/GraphicEQNode.swift",
+    "private var undoStack: [Preset] = []",
+    "private var undoStack: [GraphicEQHistoryState] = []",
+    "Stereo undo stack"
+)
+replace_once(
+    "Audio/Nodes/GraphicEQNode.swift",
+    "private var redoStack: [Preset] = []",
+    "private var redoStack: [GraphicEQHistoryState] = []",
+    "Stereo redo stack"
+)
+
+replace_once(
+    "Audio/Nodes/GraphicEQNode.swift",
+    """    func undo() {
+        guard let p = undoStack.popLast() else { return }
+        redoStack.append(currentPreset(named: activePresetName ?? "Custom"))
+        applyPresetNoHistory(p)
+    }
+    func redo() {
+        guard let p = redoStack.popLast() else { return }
+        undoStack.append(currentPreset(named: activePresetName ?? "Custom"))
+        applyPresetNoHistory(p)
+    }
+    private func applyPresetNoHistory(_ p: Preset) {
+        let old = selectedBank
+        let clean = p.sanitized()
+        var out = Array(repeating: Float(0), count: 60)
+        for i in 0..<bandCount {
+            let x = Double(i) * 9 / Double(max(1, bandCount - 1))
+            let lo = Int(x), hi = min(9, lo + 1), t = Float(x - Double(lo))
+            out[i] = clean.bandGains[lo] * (1 - t) + clean.bandGains[hi] * t
+        }
+        if old == .a { gainsA = out } else { gainsB = out }
+        preampDB = clean.preampDB
+        activePresetName = p.name
+        configureBands()
+        save()
+    }
+    private func recordUndo() {
+        guard Date().timeIntervalSince(lastHistoryCapture) > 0.6 else { return }
+        lastHistoryCapture = Date()
+        undoStack.append(currentPreset(named: activePresetName ?? "Custom"))
+        if undoStack.count > 50 { undoStack.removeFirst() }
+        redoStack.removeAll()
+    }""",
+    """    private func captureHistoryState() -> GraphicEQHistoryState {
+        GraphicEQHistoryState(
+            bandCount: bandCount, gainsA: gainsA, gainsB: gainsB,
+            mutedA: mutedA, mutedB: mutedB, preampDB: preampDB,
+            isBypassed: isBypassed, activePresetName: activePresetName,
+            selectedBank: selectedBank
+        )
+    }
+
+    private func applyHistoryState(_ state: GraphicEQHistoryState) {
+        bandCount = counts.contains(state.bandCount) ? state.bandCount : 30
+        gainsA = state.gainsA
+        gainsB = state.gainsB
+        mutedA = state.mutedA
+        mutedB = state.mutedB
+        preampDB = state.preampDB
+        isBypassed = state.isBypassed
+        activePresetName = state.activePresetName
+        selectedBank = state.selectedBank
+        configureBands()
+        save()
+    }
+
+    func undo() {
+        guard let state = undoStack.popLast() else { return }
+        redoStack.append(captureHistoryState())
+        applyHistoryState(state)
+    }
+
+    func redo() {
+        guard let state = redoStack.popLast() else { return }
+        undoStack.append(captureHistoryState())
+        applyHistoryState(state)
+    }
+
+    private func recordUndo() {
+        guard Date().timeIntervalSince(lastHistoryCapture) > 0.6 else { return }
+        lastHistoryCapture = Date()
+        undoStack.append(captureHistoryState())
+        if undoStack.count > 50 { undoStack.removeFirst() }
+        redoStack.removeAll()
+    }""",
+    "Stereo-aware undo and redo"
+)
+
+replace_once(
+    "Audio/Nodes/GraphicEQNode.swift",
+    "struct EQSnapshot: Codable {",
     """struct StereoGraphicEQPreset: Codable {
     var schemaVersion: Int
     var name: String
