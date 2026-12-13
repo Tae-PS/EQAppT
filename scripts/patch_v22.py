@@ -30,7 +30,7 @@ final class GraphicEQNode: ObservableObject {
     let eqBUnit2 = AVAudioUnitEQ(numberOfBands: 30)
 
     @Published private(set) var selectedBank: EQBank = .a
-    @Published private(set) var bandCount = 10
+    @Published private(set) var bandCount = 30
     @Published private(set) var gainsA = Array(repeating: Float(0), count: 60)
     @Published private(set) var gainsB = Array(repeating: Float(0), count: 60)
     @Published private(set) var mutedA = Array(repeating: false, count: 60)
@@ -50,7 +50,7 @@ final class GraphicEQNode: ObservableObject {
     private var undoStack: [Preset] = []
     private var redoStack: [Preset] = []
     private var lastHistoryCapture = Date.distantPast
-    private let counts = [7, 10, 15, 20, 31, 60]
+    private let counts = [5, 7, 10, 15, 30, 35, 45, 60]
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -61,7 +61,7 @@ final class GraphicEQNode: ObservableObject {
     static func frequencies(for count: Int) -> [Float] {
         if count == 10 { return GraphicEQSpec.frequencies }
         let n = max(2, min(60, count))
-        let low: Float = 31.25, high: Float = 16_000
+        let low: Float = 25, high: Float = 20_000
         return (0..<n).map { low * pow(high / low, Float($0) / Float(n - 1)) }
     }
     static func label(for f: Float) -> String {
@@ -217,7 +217,7 @@ final class GraphicEQNode: ObservableObject {
     private func restoreSnapshot() {
         guard let data = defaults.data(forKey: Self.defaultsKey),
               let s = try? JSONDecoder().decode(EQSnapshot.self, from: data) else { return }
-        bandCount = counts.contains(s.bandCount ?? 10) ? (s.bandCount ?? 10) : 10
+        bandCount = counts.contains(s.bandCount ?? 30) ? (s.bandCount ?? 30) : 30
         for i in 0..<min(60, s.bandGains.count) { gainsA[i] = s.bandGains[i] }
         if let a = s.gainsB { for i in 0..<min(60, a.count) { gainsB[i] = a[i] } }
         if let a = s.mutedA { for i in 0..<min(60, a.count) { mutedA[i] = a[i] } }
@@ -256,7 +256,7 @@ struct GraphicEQView: View {
                 HStack(spacing: 8) {
                     bankButton(.a); bankButton(.b); Spacer()
                     Menu {
-                        ForEach([7, 10, 15, 20, 31, 60], id: \.self) { n in
+                        ForEach([5, 7, 10, 15, 30, 35, 45, 60], id: \.self) { n in
                             Button("\(n) Bands") { eq.setBandCount(n) }
                         }
                     } label: { Label("\(eq.bandCount) BAND", systemImage: "slider.horizontal.3") }
