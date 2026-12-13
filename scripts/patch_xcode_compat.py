@@ -68,9 +68,9 @@ if old_phase not in source:
 source = source.replace(old_phase, new_phase, 1)
 if "import Darwin" not in source:
     if "import Combine" in source:
-        source = source.replace("import Combine", "import Combine\\nimport Darwin", 1)
+        source = source.replace("import Combine", "import Combine\nimport Darwin", 1)
     else:
-        source = "import Darwin\\n" + source
+        source = "import Darwin\n" + source
 old_log = "log(f / a.frequency) / log(b.frequency / a.frequency)"
 if old_log not in source:
     raise SystemExit("MeasurementEngine logarithm expression not found")
