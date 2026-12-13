@@ -372,3 +372,34 @@ s = project.read_text().replace('CFBundleShortVersionString: "2.1"', 'CFBundleSh
 s = s.replace('CFBundleVersion: "21"', 'CFBundleVersion: "22"')
 project.write_text(s)
 print("EQApp v2.2 patch applied")
+
+
+# Keep the DSP Console EQ strip in sync with the selected band count.
+console = Path("UI/Common/DSPConsoleView.swift")
+if console.exists():
+    cs = console.read_text()
+    cs = cs.replace(
+        'sectionTitle("GRAPHIC EQ · 10 BAND", subtitle: "31 Hz – 16 kHz · ±12 dB")',
+        'sectionTitle("GRAPHIC EQ · \\(eq.bandCount) BAND", subtitle: "25 Hz – 20 kHz · ±12 dB")'
+    )
+    cs = cs.replace(
+        'ForEach(GraphicEQSpec.frequencies.indices, id: \\.self)',
+        'ForEach(eq.frequencies.indices, id: \\.self)'
+    )
+    cs = cs.replace(
+        'GraphicEQSpec.label(for: GraphicEQSpec.frequencies[index])',
+        'GraphicEQNode.label(for: eq.frequencies[index])'
+    )
+    anchor = 'sectionTitle("GRAPHIC EQ · \\(eq.bandCount) BAND", subtitle: "25 Hz – 20 kHz · ±12 dB")'
+    if anchor in cs and "เลือกจำนวนแบนด์" not in cs:
+        cs = cs.replace(anchor, anchor + """
+            Menu {
+                ForEach([5, 7, 10, 15, 30, 35, 45, 60], id: \\.self) { count in
+                    Button("\\(count) Bands") { eq.setBandCount(count) }
+                }
+            } label: {
+                Label("เลือกจำนวนแบนด์ · \\(eq.bandCount)", systemImage: "slider.horizontal.3")
+            }
+            .buttonStyle(.bordered)
+""", 1)
+    console.write_text(cs)
