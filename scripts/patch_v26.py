@@ -214,17 +214,14 @@ replace_once(
 
 # Preset, band-count, and reset operations rebuild the full configuration;
 # publish that rebuilt configuration to the live channel-aware DSP kernel.
-replace_once(
-    "Audio/Nodes/GraphicEQNode.swift",
-    """        [eqUnit, eqUnit2, eqBUnit, eqBUnit2, preampUnit].forEach { $0.bypass = isBypassed }
-    }
-    private func writeBand(_ i: Int, _ bank: EQBank) {""",
-    """        [eqUnit, eqUnit2, eqBUnit, eqBUnit2, preampUnit].forEach { $0.bypass = isBypassed }
+# patch_v25 already publishes the rebuilt configuration from configureBands().
+# Verify that integration instead of inserting the same callback a second time.
+node_source = Path("Audio/Nodes/GraphicEQNode.swift").read_text(encoding="utf-8")
+published_anchor = """        [eqUnit, eqUnit2, eqBUnit, eqBUnit2, preampUnit].forEach { $0.bypass = isBypassed }
         notifyDSPConfigurationChanged()
-    }
-    private func writeBand(_ i: Int, _ bank: EQBank) {""",
-    "Publish rebuilt Graphic EQ state to DSP"
-)
+    }"""
+if node_source.count(published_anchor) != 1:
+    raise SystemExit("Graphic EQ DSP publish hook from v2.6 patch is missing or ambiguous")
 
 # Expose stereo preset JSON import/export in the Graphic EQ screen.
 replace_once(
