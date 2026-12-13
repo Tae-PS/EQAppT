@@ -99,16 +99,13 @@ selector = r'''
                 Button("EQ B") { eq.selectBank(.b) }
                     .buttonStyle(.borderedProminent)
                     .tint(eq.selectedBank == .b ? .cyan : .gray)
-                Menu {
-                    ForEach([5, 7, 10, 15, 30, 35, 45, 60], id: \.self) { count in
-                        Button("\(count) Bands") { eq.setBandCount(count) }
-                    }
-                } label: {
-                    Label("\(eq.bandCount) BAND", systemImage: "slider.horizontal.3")
-                }
-                .buttonStyle(.bordered)
             }
 '''
+if 'Button("EQ A")' not in cs:
+    if selector_anchor not in cs:
+        raise SystemExit("DSP Console: cannot insert bank selector")
+    cs = cs.replace(selector_anchor, selector_anchor + selector, 1)
+
 if "เลือกจำนวนแบนด์" not in cs and "Label(\"\\(eq.bandCount) BAND\"" not in cs:
     if selector_anchor not in cs:
         raise SystemExit("DSP Console: cannot insert band selector")
