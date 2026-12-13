@@ -42,9 +42,10 @@ workflows:
           grep -q 'CFBundleVersion: "27"' project.yml
           test -s Tests/StereoGraphicEQPresetTests.swift
 
-      - name: Generate Xcode project
+      - name: Install XcodeGen and generate project
         script: |
           set -euo pipefail
+          brew install xcodegen
           cd "$PROJECT_DIR"
           xcodegen generate
           test -d EQApp.xcodeproj
