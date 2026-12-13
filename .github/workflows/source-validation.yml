@@ -1,7 +1,6 @@
 name: EQApp Source Validation (No IPA)
 on:
   push:
-    branches: [main, "feature/*"]
     paths:
       - "EQApp-iOS-complete.zip"
       - "scripts/patch_v22.py"
