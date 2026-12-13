@@ -104,8 +104,7 @@ replace_once(
 # Expose stereo preset JSON import/export in the Graphic EQ screen.
 replace_once(
     "UI/EQ/GraphicEQView.swift",
-    """    @State private var showSaveAlert = false
-    @State private var newName = """"",
+    "    @State private var showSaveAlert = false\n    @State private var newName = \"\""",
     """    @State private var showSaveAlert = false
     @State private var newName = ""
     @State private var showStereoImporter = false
