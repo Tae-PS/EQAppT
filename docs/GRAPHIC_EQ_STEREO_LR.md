@@ -29,3 +29,12 @@ The existing Preset model stores one Graphic EQ gain array. The on-device Graphi
 ## Validation boundary
 
 Source Validation checks patch application and Swift syntax only. It is not an Xcode type-check/build, DSP measurement, or physical-device listening test. Do not describe v2.6 as release-ready until those checks are completed.
+
+
+## v2.7 — Stereo preset and history
+
+- Added a versioned JSON schema that stores band count, independent L/R gains, independent L/R mute flags, and preamp in one file.
+- Added JSON import/export controls to the Graphic EQ screen.
+- Undo/redo history now captures both stereo banks, mute state, selected bank, bypass, and band count.
+- Full Graphic EQ configuration rebuilds now publish to the channel-aware DSP bridge, including preset apply, reset, band-count changes, and stereo preset import.
+- Validation status: patch syntax and application against the packaged source still need CI execution; Xcode type-check and iPhone audio tests are not claimed.
