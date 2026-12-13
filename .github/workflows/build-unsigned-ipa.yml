@@ -23,6 +23,16 @@ jobs:
           test -n "$SPEC" || { echo "project.yml was not found inside the source ZIP"; exit 1; }
           echo "PROJECT_DIR=$(dirname "$SPEC")" >> "$GITHUB_ENV"
 
+      - name: Export EQ source for implementation review
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in Models/Preset.swift Audio/Nodes/GraphicEQNode.swift Audio/AudioEngineManager.swift App/AppState.swift UI/EQ/GraphicEQView.swift UI/EQ/EQContainerView.swift UI/EQ/EQGraphView.swift UI/Common/DSPConsoleView.swift Audio/Analyzer/AnalyzerNode.swift; do
+            echo "===== SOURCE:$f ====="
+            sed -n '1,280p' "$f"
+          done
+
       - name: Locate EQ and spectrum source files
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
