@@ -308,6 +308,7 @@ final class StereoGraphicEQPresetTests: XCTestCase {
         source.setGain(band: 1, db: -4, bank: .b)
         source.setBandMuted(2, muted: true, bank: .a)
         source.setPreamp(db: -2)
+        source.setBypassed(true)
 
         let data = try source.exportStereoPreset(named: "Round Trip")
         let restored = GraphicEQNode(defaults: targetDefaults)
@@ -318,6 +319,7 @@ final class StereoGraphicEQPresetTests: XCTestCase {
         XCTAssertEqual(restored.gainsB[1], -4)
         XCTAssertTrue(restored.mutedA[2])
         XCTAssertEqual(restored.preampDB, -2)
+        XCTAssertTrue(restored.isBypassed)
         XCTAssertEqual(restored.activePresetName, "Round Trip")
     }
 
