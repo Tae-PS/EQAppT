@@ -275,7 +275,7 @@ if 'selectedSection == "ROUTE"' not in source:
     if space_index is None:
         raise SystemExit("Console SPACE branch insertion point not found")
     indent = lines[space_index][:len(lines[space_index]) - len(lines[space_index].lstrip())]
-    lines.insert(space_index + 1, indent + 'else if selectedSection == "ROUTE" { channelMatrixSection }\\n')
+    lines.insert(space_index + 1, indent + 'else if selectedSection == "ROUTE" { channelMatrixSection }' + chr(10))
     source = "".join(lines)
 
 source = insert_once(source, "    private var signalSection: some View {\n", r'''    private var channelMatrixSection: some View {
