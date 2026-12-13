@@ -119,19 +119,34 @@ enum ChannelMatrixCore {
 
 # 3) Real-time AU processor.
 Path("Audio/Nodes/ChannelMatrixKernel.swift").write_text(r'''import AVFoundation
+import os
 
 final class ChannelMatrixKernel: AudioProcessor {
     private let mailbox = ParamMailbox(initial: ChannelMatrixParams.neutral)
     private var params = ChannelMatrixParams.neutral
     private var lastSettings = ChannelMatrixSettings()
+    private let stateLock: UnsafeMutablePointer<os_unfair_lock>
+
+    init() {
+        stateLock = .allocate(capacity: 1)
+        stateLock.initialize(to: os_unfair_lock())
+    }
+
+    deinit { stateLock.deallocate() }
 
     func update(settings: ChannelMatrixSettings) {
-        lastSettings = settings.clamped()
-        mailbox.post(ChannelMatrixParams.make(from: lastSettings))
+        let clean = settings.clamped()
+        os_unfair_lock_lock(stateLock)
+        lastSettings = clean
+        os_unfair_lock_unlock(stateLock)
+        mailbox.post(ChannelMatrixParams.make(from: clean))
     }
 
     func prepare(format: AVAudioFormat, maxFrames: Int) throws {
-        mailbox.post(ChannelMatrixParams.make(from: lastSettings))
+        os_unfair_lock_lock(stateLock)
+        let saved = lastSettings
+        os_unfair_lock_unlock(stateLock)
+        mailbox.post(ChannelMatrixParams.make(from: saved))
     }
 
     func release() {}
