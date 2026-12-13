@@ -17,6 +17,7 @@ on:
       - "scripts/patch_xcode_compat.py"
       - "scripts/patch_v28.py"
       - "scripts/patch_v29.py"
+      - "scripts/patch_v30.py"
       - ".github/workflows/**"
   workflow_dispatch:
 
@@ -50,7 +51,8 @@ jobs:
             scripts/patch_share_extension.py \
             scripts/patch_xcode_compat.py \
             scripts/patch_v28.py \
-            scripts/patch_v29.py
+            scripts/patch_v29.py \
+            scripts/patch_v30.py
 
       - name: Validate Codemagic YAML syntax
         shell: bash
@@ -89,8 +91,10 @@ jobs:
           python "$GITHUB_WORKSPACE/scripts/patch_xcode_compat.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v28.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v29.py"
+          python "$GITHUB_WORKSPACE/scripts/patch_v30.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v28.py"  # idempotency check
           python "$GITHUB_WORKSPACE/scripts/patch_v29.py"  # idempotency check
+          python "$GITHUB_WORKSPACE/scripts/patch_v30.py"  # idempotency check
 
       - name: Verify expected v2.8 outputs
         shell: bash
