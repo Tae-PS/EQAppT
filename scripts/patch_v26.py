@@ -235,7 +235,7 @@ replace_once(
 )
 replace_once(
     "UI/EQ/GraphicEQView.swift",
-    "    @State private var showSaveAlert = false\n    @State private var newName = \"\""",
+    '    @State private var showSaveAlert = false\n    @State private var newName = ""',
     """    @State private var showSaveAlert = false
     @State private var newName = ""
     @State private var showStereoImporter = false
