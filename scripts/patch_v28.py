@@ -258,26 +258,35 @@ path.write_text(source, encoding="utf-8")
 # 7) Expose working controls in DSP Console.
 path, source = read("UI/Common/DSPConsoleView.swift")
 lines = source.splitlines(keepends=True)
-section_index = next((i for i, line in enumerate(lines) if "sections" in line.lower() and "[" in line), None)
-if section_index is None:
-    print("Console declarations:", [line.strip() for line in lines if "SPACE" in line or "section" in line.lower()][:40])
-    raise SystemExit("Console section list declaration not found")
-if '"ROUTE"' not in lines[section_index]:
-    if '"SAVED"' in lines[section_index]:
-        lines[section_index] = lines[section_index].replace('"SAVED"', '"ROUTE", "SAVED"', 1)
-    else:
-        lines[section_index] = lines[section_index].replace("]", ', "ROUTE"]', 1)
-
+group_index = next((i for i, line in enumerate(lines)
+                    if '["PARAM", "FX", "DYN", "SPACE"]' in line), None)
+if group_index is None:
+    raise SystemExit("Console DSP section group not found")
+if '"ROUTE"' not in lines[group_index]:
+    lines[group_index] = lines[group_index].replace('"SPACE"]', '"SPACE", "ROUTE"]', 1)
 source = "".join(lines)
+
 if 'selectedSection == "ROUTE"' not in source:
     lines = source.splitlines(keepends=True)
     space_index = next((i for i, line in enumerate(lines)
-                        if 'else if selectedSection == "SPACE" { spaceSection }' in line), None)
+                        if 'selectedSection == "SPACE" { spaceSection }' in line), None)
     if space_index is None:
         raise SystemExit("Console SPACE branch insertion point not found")
     indent = lines[space_index][:len(lines[space_index]) - len(lines[space_index].lstrip())]
     lines.insert(space_index + 1, indent + 'else if selectedSection == "ROUTE" { channelMatrixSection }' + chr(10))
     source = "".join(lines)
+
+label_anchor = 'case "SPACE": return "มิติเสียง"'
+if 'case "ROUTE":' not in source:
+    if label_anchor not in source:
+        raise SystemExit("Console section label anchor not found")
+    source = source.replace(label_anchor, 'case "ROUTE": return "จัดการช่องเสียง"\\n        ' + label_anchor, 1)
+
+icon_anchor = 'case "SPACE": return "circle.lefthalf.filled"'
+if 'case "ROUTE": return' not in source:
+    if icon_anchor not in source:
+        raise SystemExit("Console section icon anchor not found")
+    source = source.replace(icon_anchor, 'case "ROUTE": return "arrow.left.arrow.right"\\n        ' + icon_anchor, 1)
 
 source = insert_once(source, "    private var signalSection: some View {\n", r'''    private var channelMatrixSection: some View {
         let matrix = appState.engine.channelMatrix
