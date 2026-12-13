@@ -280,13 +280,13 @@ label_anchor = 'case "SPACE": return "มิติเสียง"'
 if 'case "ROUTE":' not in source:
     if label_anchor not in source:
         raise SystemExit("Console section label anchor not found")
-    source = source.replace(label_anchor, 'case "ROUTE": return "จัดการช่องเสียง"\\n        ' + label_anchor, 1)
+    source = source.replace(label_anchor, 'case "ROUTE": return "จัดการช่องเสียง"' + chr(10) + '        ' + label_anchor, 1)
 
 icon_anchor = 'case "SPACE": return "circle.lefthalf.filled"'
 if 'case "ROUTE": return' not in source:
     if icon_anchor not in source:
         raise SystemExit("Console section icon anchor not found")
-    source = source.replace(icon_anchor, 'case "ROUTE": return "arrow.left.arrow.right"\\n        ' + icon_anchor, 1)
+    source = source.replace(icon_anchor, 'case "ROUTE": return "arrow.left.arrow.right"' + chr(10) + '        ' + icon_anchor, 1)
 
 source = insert_once(source, "    private var signalSection: some View {\n", r'''    private var channelMatrixSection: some View {
         let matrix = appState.engine.channelMatrix
