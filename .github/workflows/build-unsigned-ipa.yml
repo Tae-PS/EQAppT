@@ -1,4 +1,4 @@
-name: EQApp Manual IPA (v2.5)
+name: EQApp Manual IPA (v2.6)
 # IPA build is intentionally manual-only. Repository updates must never start a build.
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
           test -n "$SPEC" || { echo "project.yml was not found inside the source ZIP"; exit 1; }
           echo "PROJECT_DIR=$(dirname "$SPEC")" >> "$GITHUB_ENV"
 
-      - name: Apply EQApp v2.3–v2.5 source patches
+      - name: Apply EQApp v2.3–v2.6 source patches
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
         run: |
@@ -32,6 +32,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/patch_v22.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_v23.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_v24.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v25.py"
           grep -n 'CFBundleShortVersionString\|CFBundleVersion' project.yml
 
       - name: Add YouTube Share Extension
@@ -41,59 +42,6 @@ jobs:
           set -euo pipefail
           python3 "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
           grep -n 'EQAppShareExtension\|CODE_SIGN_ENTITLEMENTS' project.yml
-
-      - name: Publish source files for implementation
-        working-directory: ${{ env.PROJECT_DIR }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/.source-review"
-          while IFS= read -r f; do
-            mkdir -p "$GITHUB_WORKSPACE/.source-review/$(dirname "$f")"
-            cp "$f" "$GITHUB_WORKSPACE/.source-review/$f"
-          done < <(find . -name '*.swift' -type f -print)
-          cp project.yml "$GITHUB_WORKSPACE/.source-review/project.yml"
-          cd "$GITHUB_WORKSPACE"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .source-review
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: expose EQ source for v2.2 implementation"
-            git push
-          fi
-
-      - name: Export EQ source for implementation review
-        working-directory: ${{ env.PROJECT_DIR }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          for f in Models/Preset.swift Audio/Nodes/GraphicEQNode.swift Audio/AudioEngineManager.swift App/AppState.swift UI/EQ/GraphicEQView.swift UI/EQ/EQContainerView.swift UI/EQ/EQGraphView.swift UI/Common/DSPConsoleView.swift Audio/Analyzer/AnalyzerNode.swift; do
-            echo "===== SOURCE:$f ====="
-            sed -n '1,280p' "$f"
-          done
-
-      - name: Locate EQ and spectrum source files
-        working-directory: ${{ env.PROJECT_DIR }}
-        shell: bash
-        run: |
-          echo "=== Swift files related to EQ/audio ==="
-          find . -name '*.swift' | grep -Ei 'EQ|DSP|Spectrum|Analyzer|Player|Audio' | sort || true
-          echo "=== EQ/spectrum declarations ==="
-          grep -RniE 'Graphic EQ|GraphicEQ|Equalizer|spectrum|FFT|frequencyBins|EQView' --include='*.swift' . | head -n 240 || true
-          echo "=== GraphicEQSpec source ==="
-          SPEC_FILE="$(grep -RnlE 'enum GraphicEQSpec|struct GraphicEQSpec' --include='*.swift' . | head -n 1)"
-          echo "SPEC_FILE=$SPEC_FILE"
-          test -n "$SPEC_FILE" && cat "$SPEC_FILE"
-          echo "=== GraphicEQNode ==="
-          cat Audio/Nodes/GraphicEQNode.swift
-          echo "=== GraphicEQView ==="
-          cat UI/EQ/GraphicEQView.swift
-          echo "=== EQContainerView ==="
-          cat UI/EQ/EQContainerView.swift
-          echo "=== ParametricEQNode ==="
-          cat Audio/Nodes/ParametricEQNode.swift
-          echo "=== DSP Console EQ section ==="
-          sed -n '120,180p' UI/Common/DSPConsoleView.swift
 
       - name: Fix Swift compatibility errors in packaged source
         working-directory: ${{ env.PROJECT_DIR }}
@@ -200,13 +148,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/EQApp.app"
           cd "$RUNNER_TEMP/ipa"
-          /usr/bin/zip -qry "$GITHUB_WORKSPACE/EQApp-v2.5-unsigned.ipa" Payload
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/EQApp-v2.6-unsigned.ipa" Payload
           unzip -t "$GITHUB_WORKSPACE/EQApp-v2.5-unsigned.ipa"
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
-          name: EQApp-v2.5-unsigned-IPA
+          name: EQApp-v2.6-unsigned-IPA
           path: EQApp-v2.5-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
