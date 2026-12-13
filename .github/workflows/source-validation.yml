@@ -47,6 +47,11 @@ jobs:
             scripts/patch_share_extension.py \
             scripts/patch_xcode_compat.py
 
+      - name: Validate Codemagic YAML syntax
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ruby -e 'require "yaml"; YAML.load_file("codemagic.yaml"); puts "codemagic.yaml syntax is valid."'
       - name: Verify and extract source archive
         shell: bash
         run: |
