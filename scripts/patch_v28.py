@@ -234,7 +234,10 @@ source = insert_once(source, "    private static let registered: Bool = {\n", r'
         componentManufacturer: fourCC("EQAp"), componentFlags: 0, componentFlagsMask: 0)
 
 ''', "ChannelMatrix AU description")
-source = insert_once(source, "        return true\n", r'''        AUAudioUnit.registerSubclass(ChannelMatrixAudioUnit.self, as: channelMatrixDescription,
+source = insert_once(source, '''        AUAudioUnit.registerSubclass(EffectsAudioUnit.self, as: effectsDescription,
+                                     name: "EQApp: Effects", version: 1)
+        return true
+''', r'''        AUAudioUnit.registerSubclass(ChannelMatrixAudioUnit.self, as: channelMatrixDescription,
                                      name: "EQApp: Channel Matrix", version: 1)
 ''', "ChannelMatrix AU registration")
 path.write_text(source, encoding="utf-8")
