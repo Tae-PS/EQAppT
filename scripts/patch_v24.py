@@ -105,6 +105,85 @@ replace_once(
     "Console grouped navigation"
 )
 
+# Keep dense 30/35/45/60-band controls usable on iPhone: fixed-width strips in a horizontal scroller.
+replace_once(
+    "UI/Common/DSPConsoleView.swift",
+    """            HStack(alignment: .bottom, spacing: 7) {
+                ForEach(eq.frequencies.indices, id: \\.self) { index in
+                    VStack(spacing: 7) {
+                        Text(String(format: "%+.0f", eq.gains[index])).font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(.cyan)
+                        GeometryReader { proxy in
+                            let height = proxy.size.height
+                            let normalized = CGFloat((eq.gains[index] + 12) / 24)
+                            ZStack {
+                                Capsule().fill(Color.white.opacity(0.16)).frame(width: 4)
+                                Rectangle().fill(Color.white.opacity(0.55)).frame(width: 15, height: 1)
+                                Circle().fill(Color.cyan).frame(width: 13, height: 13)
+                                    .position(x: proxy.size.width / 2, y: height * (1 - normalized))
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .contentShape(Rectangle())
+                            .gesture(DragGesture(minimumDistance: 0).onChanged { gesture in
+                                guard height > 0 else { return }
+                                let fraction = 1 - min(max(gesture.location.y / height, 0), 1)
+                                let gain = -12 + Float(fraction) * 24
+                                eq.setGain(band: index, db: (gain * 2).rounded() / 2)
+                            })
+                            .onTapGesture(count: 2) { eq.setGain(band: index, db: 0) }
+                        }
+                        .frame(height: 70)
+                        .frame(maxWidth: .infinity)
+                        .disabled(eq.isBypassed)
+                        Text(GraphicEQNode.label(for: eq.frequencies[index])).font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.75))
+                    }.frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 112).padding(7).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))""",
+    """            ScrollView(.horizontal, showsIndicators: true) {
+                HStack(alignment: .bottom, spacing: 8) {
+                    ForEach(eq.frequencies.indices, id: \\.self) { index in
+                        VStack(spacing: 7) {
+                            Text(String(format: "%+.0f", eq.gains[index]))
+                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .foregroundStyle(.cyan)
+                                .lineLimit(1)
+                            GeometryReader { proxy in
+                                let height = proxy.size.height
+                                let normalized = CGFloat((eq.gains[index] + 12) / 24)
+                                ZStack {
+                                    Capsule().fill(Color.white.opacity(0.16)).frame(width: 4)
+                                    Rectangle().fill(Color.white.opacity(0.55)).frame(width: 22, height: 1)
+                                    Circle().fill(Color.cyan).frame(width: 14, height: 14)
+                                        .position(x: proxy.size.width / 2, y: height * (1 - normalized))
+                                }
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .contentShape(Rectangle())
+                                .gesture(DragGesture(minimumDistance: 0).onChanged { gesture in
+                                    guard height > 0 else { return }
+                                    let fraction = 1 - min(max(gesture.location.y / height, 0), 1)
+                                    let gain = -12 + Float(fraction) * 24
+                                    eq.setGain(band: index, db: (gain * 2).rounded() / 2)
+                                })
+                                .onTapGesture(count: 2) { eq.setGain(band: index, db: 0) }
+                            }
+                            .frame(height: 70)
+                            .disabled(eq.isBypassed)
+                            Text(GraphicEQNode.label(for: eq.frequencies[index]))
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(.white.opacity(0.75))
+                                .lineLimit(1)
+                        }
+                        .frame(width: 42)
+                    }
+                }
+                .padding(.horizontal, 4)
+            }
+            .frame(height: 112)
+            .padding(7)
+            .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))""",
+    "Console responsive EQ band strip"
+)
+
 # Use adaptive spacing for compact iPhones, landscape and larger screens.
 replace_once(
     "UI/Common/DSPConsoleView.swift",
