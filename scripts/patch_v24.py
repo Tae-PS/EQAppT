@@ -205,7 +205,7 @@ replace_once(
 replace_once(
     "UI/Common/DSPConsoleView.swift",
     '.background(Color(red: 0.035, green: 0.055, blue: 0.09).ignoresSafeArea())',
-    '.background(Color(red: 0.035, green: 0.055, blue: 0.09).ignoresSafeArea())\n            .safeAreaPadding(.bottom, 12)',
+    '.background(Color(red: 0.035, green: 0.055, blue: 0.09).ignoresSafeArea())\n            .padding(.bottom, 12)',
     "Console bottom safe area"
 )
 
