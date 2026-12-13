@@ -15,6 +15,7 @@ on:
       - "scripts/patch_v26.py"
       - "scripts/patch_share_extension.py"
       - "scripts/patch_xcode_compat.py"
+      - "scripts/patch_v28.py"
       - ".github/workflows/**"
   workflow_dispatch:
 
@@ -46,7 +47,8 @@ jobs:
             scripts/patch_v25.py \
             scripts/patch_v26.py \
             scripts/patch_share_extension.py \
-            scripts/patch_xcode_compat.py
+            scripts/patch_xcode_compat.py \
+            scripts/patch_v28.py
 
       - name: Validate Codemagic YAML syntax
         shell: bash
@@ -83,16 +85,19 @@ jobs:
           python "$GITHUB_WORKSPACE/scripts/patch_v26.py"
           python "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
           python "$GITHUB_WORKSPACE/scripts/patch_xcode_compat.py"
+          python "$GITHUB_WORKSPACE/scripts/patch_v28.py"
 
       - name: Verify expected v2.7 outputs
         shell: bash
         run: |
           set -Eeuo pipefail
           cd "$PROJECT_DIR"
-          grep -q 'CFBundleShortVersionString: "2.7"' project.yml
-          grep -q 'CFBundleVersion: "27"' project.yml
+          grep -q 'CFBundleShortVersionString: "2.8"' project.yml
+          grep -q 'CFBundleVersion: "28"' project.yml
           test -s Tests/StereoGraphicEQPresetTests.swift
-          echo "v2.7 version metadata and stereo preset tests are present."
+          test -s Tests/ChannelMatrixTests.swift
+          test "$(grep -c '^- \\[ \\] \\*\\*[0-9][0-9][0-9]\\.' "$GITHUB_WORKSPACE/docs/AUDIO_SUITE_220_ROADMAP_TH.md")" -eq 220
+          echo "v2.8 metadata, stereo preset tests, channel matrix tests and 220-feature roadmap verified."
 
       - name: Parse every Swift source file
         shell: bash
