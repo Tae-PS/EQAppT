@@ -12,6 +12,10 @@ on:
       - ".github/workflows/build-unsigned-ipa.yml"
   workflow_dispatch:
 
+concurrency:
+  group: eqapp-unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
