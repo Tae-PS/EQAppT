@@ -5,7 +5,7 @@ on:
     paths:
       - "EQApp-iOS-complete.zip"
       - "scripts/patch_v22.py"
-      - "scripts/patch_v23.py"
+      - "scripts/patch_v23.py"\n      - "scripts/patch_v24.py"
       - "scripts/patch_share_extension.py"
       - ".github/workflows/source-validation.yml"
   workflow_dispatch:
@@ -27,7 +27,7 @@ jobs:
       - name: Check patch script syntax
         run: |
           set -euo pipefail
-          python3 -m py_compile scripts/patch_v22.py scripts/patch_v23.py scripts/patch_share_extension.py
+          python3 -m py_compile scripts/patch_v22.py scripts/patch_v23.py scripts/patch_v24.py scripts/patch_share_extension.py
 
       - name: Extract packaged source
         shell: bash
@@ -47,11 +47,11 @@ jobs:
         run: |
           set -euo pipefail
           python3 "$GITHUB_WORKSPACE/scripts/patch_v22.py"
-          python3 "$GITHUB_WORKSPACE/scripts/patch_v23.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v23.py"\n          python3 "$GITHUB_WORKSPACE/scripts/patch_v24.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
           grep -n 'CFBundleShortVersionString\|CFBundleVersion' project.yml
-          grep -q 'CFBundleShortVersionString: "2.4"' project.yml
-          grep -q 'CFBundleVersion: "24"' project.yml
+          grep -q 'CFBundleShortVersionString: "2.5"' project.yml
+          grep -q 'CFBundleVersion: "25"' project.yml
 
       - name: Parse Swift sources without building an app
         working-directory: ${{ env.PROJECT_DIR }}
