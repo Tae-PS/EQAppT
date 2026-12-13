@@ -6,6 +6,7 @@ on:
       - "feature/**"
     paths:
       - "EQApp-iOS-complete.zip"
+      - "codemagic.yaml"
       - "scripts/**"
       - ".github/workflows/unsigned-ipa.yml"
   workflow_dispatch:
