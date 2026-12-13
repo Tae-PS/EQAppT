@@ -76,8 +76,8 @@ if old_title in cs:
 elif new_title not in cs:
     raise SystemExit("DSP Console: Graphic EQ title anchor not found")
 
-old_freq_loop = 'ForEach(GraphicEQSpec.frequencies.indices, id: \\.self)'
-new_freq_loop = 'ForEach(eq.frequencies.indices, id: \\.self)'
+old_freq_loop = 'ForEach(GraphicEQSpec.frequencies.indices, id: \.self)'
+new_freq_loop = 'ForEach(eq.frequencies.indices, id: \.self)'
 if old_freq_loop in cs:
     cs = cs.replace(old_freq_loop, new_freq_loop, 1)
 elif new_freq_loop not in cs:
