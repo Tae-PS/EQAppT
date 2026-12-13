@@ -44,7 +44,8 @@ jobs:
             scripts/patch_v24.py \
             scripts/patch_v25.py \
             scripts/patch_v26.py \
-            scripts/patch_share_extension.py
+            scripts/patch_share_extension.py \
+            scripts/patch_xcode_compat.py
 
       - name: Verify and extract source archive
         shell: bash
