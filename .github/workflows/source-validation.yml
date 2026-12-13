@@ -87,7 +87,7 @@ jobs:
           python "$GITHUB_WORKSPACE/scripts/patch_xcode_compat.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v28.py"
 
-      - name: Verify expected v2.7 outputs
+      - name: Verify expected v2.8 outputs
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -96,7 +96,7 @@ jobs:
           grep -q 'CFBundleVersion: "28"' project.yml
           test -s Tests/StereoGraphicEQPresetTests.swift
           test -s Tests/ChannelMatrixTests.swift
-          test "$(grep -c '^- \\[ \\] \\*\\*[0-9][0-9][0-9]\\.' "$GITHUB_WORKSPACE/docs/AUDIO_SUITE_220_ROADMAP_TH.md")" -eq 220
+          test "$(grep -cE '^- \[ \] \*\*[0-9]{3}\.' "$GITHUB_WORKSPACE/docs/AUDIO_SUITE_220_ROADMAP_TH.md")" -eq 220
           echo "v2.8 metadata, stereo preset tests, channel matrix tests and 220-feature roadmap verified."
 
       - name: Parse every Swift source file
