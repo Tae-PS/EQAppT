@@ -17,8 +17,8 @@ Path("ShareExtension/Info.plist").write_text("""<?xml version="1.0" encoding="UT
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleDisplayName</key><string>EQApp</string>
-<key>CFBundleShortVersionString</key><string>2.8</string>
-<key>CFBundleVersion</key><string>28</string>
+<key>CFBundleShortVersionString</key><string>3.0</string>
+<key>CFBundleVersion</key><string>30</string>
 <key>NSExtension</key><dict>
   <key>NSExtensionAttributes</key><dict>
     <key>NSExtensionActivationRule</key><dict>
@@ -149,8 +149,8 @@ s = s.replace(
       path: ShareExtension/Info.plist
       properties:
         CFBundleDisplayName: EQApp
-        CFBundleShortVersionString: "2.8"
-        CFBundleVersion: "28"
+        CFBundleShortVersionString: "3.0"
+        CFBundleVersion: "30"
         NSExtension:
           NSExtensionAttributes:
             NSExtensionActivationRule:
@@ -166,10 +166,10 @@ s = s.replace(
         SKIP_INSTALL: YES
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: EQApp
-        INFOPLIST_KEY_CFBundleShortVersionString: "2.8"
-        INFOPLIST_KEY_CFBundleVersion: "28"
-        MARKETING_VERSION: "2.8"
-        CURRENT_PROJECT_VERSION: "28"
+        INFOPLIST_KEY_CFBundleShortVersionString: "3.0"
+        INFOPLIST_KEY_CFBundleVersion: "30"
+        MARKETING_VERSION: "3.0"
+        CURRENT_PROJECT_VERSION: "30"
         APPLICATION_EXTENSION_API_ONLY: YES
 ''')
 if "EQAppShareExtension:" not in s:
