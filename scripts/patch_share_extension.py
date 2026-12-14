@@ -144,13 +144,23 @@ s = s.replace(
     sources:
       - ShareExtension
     info:
-      path: ShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: EQApp
+        NSExtension:
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eqapp.player.taeiiz.ShareExtension
         CODE_SIGN_ENTITLEMENTS: ShareExtension/ShareExtension.entitlements
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
 ''')
 if "EQAppShareExtension:" not in s:
     raise SystemExit("Could not add Share Extension target to project.yml")
