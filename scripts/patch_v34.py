@@ -52,3 +52,5 @@ for key, expected in [
         raise SystemExit(f"Inconsistent {key} values: {values}")
 
 print("EQApp 3.1 metadata set to 3.1 (31) for app and extension; DSP, channel matrix, tests and Share Extension verified")
+
+# Build trigger: EQApp 3.1 IPA packaging with Simulator tests skipped.
