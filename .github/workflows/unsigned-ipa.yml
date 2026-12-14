@@ -58,6 +58,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/patch_v29.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_v30.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_v31.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v33.py"
           grep -q 'teardownProbe(clearCapture: false)' Audio/Measurement/MeasurementEngine.swift
           grep -q 'defer { captureBuffers.removeAll(keepingCapacity: true) }' Audio/Measurement/MeasurementEngine.swift
           grep -q 'CFBundleShortVersionString: "2.8"' project.yml
