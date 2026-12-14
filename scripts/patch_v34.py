@@ -13,7 +13,7 @@ def replace_all_scalars(source, key, value):
         raise SystemExit(f"Could not update {key} in project.yml")
     return updated
 
-# The app and embedded Share Extension must carry identical release versions.
+# EQApp 3.1 release gate: keep the app and embedded Share Extension on identical version/build values.
 text = replace_all_scalars(text, "CFBundleShortVersionString", '"3.1"')
 text = replace_all_scalars(text, "CFBundleVersion", '"31"')
 text = replace_all_scalars(text, "MARKETING_VERSION", '"3.1"')
