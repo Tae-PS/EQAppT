@@ -14,6 +14,7 @@ def replace_all_scalars(source, key, value):
     return updated
 
 # EQApp 3.1 release gate: keep the app and embedded Share Extension on identical version/build values.
+# Rebuild trigger: verify original Archive track titles take precedence over derivative metadata.
 text = replace_all_scalars(text, "CFBundleShortVersionString", '"3.1"')
 text = replace_all_scalars(text, "CFBundleVersion", '"31"')
 text = replace_all_scalars(text, "MARKETING_VERSION", '"3.1"')
