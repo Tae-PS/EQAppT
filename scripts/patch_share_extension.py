@@ -144,6 +144,7 @@ s = s.replace(
     sources:
       - ShareExtension
     info:
+      path: ShareExtension/Info.plist
       properties:
         CFBundleDisplayName: EQApp
         NSExtension:
