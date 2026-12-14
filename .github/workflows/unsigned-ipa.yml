@@ -1,15 +1,6 @@
 name: EQApp Unsigned IPA Build
 
 on:
-  push:
-    branches:
-      - "feature/**"
-    paths:
-      - "EQApp-iOS-complete.zip"
-      - "codemagic.yaml"
-      - "scripts/**"
-      - ".github/workflows/unsigned-ipa.yml"
-      - ".github/workflows/build-unsigned-ipa.yml"
   workflow_dispatch:
 
 concurrency:
