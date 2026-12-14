@@ -20,7 +20,8 @@ on:
       - "scripts/patch_v30.py"
       - "scripts/patch_v31.py"
       - "scripts/patch_v33.py"
-      - "scripts/patch_v34.py"\n      - "scripts/patch_v35.py"
+      - "scripts/patch_v34.py"
+      - "scripts/patch_v35.py"
       - "scripts/patch_v32.py"
       - "modules/v3/**"
       - ".github/workflows/**"
@@ -61,6 +62,7 @@ jobs:
             scripts/patch_v31.py \
             scripts/patch_v33.py \
             scripts/patch_v34.py \
+            scripts/patch_v35.py \
             scripts/patch_v32.py
 
       - name: Validate Codemagic YAML syntax
@@ -107,7 +109,8 @@ jobs:
           python "$GITHUB_WORKSPACE/scripts/patch_v34.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v32.py"  # idempotency check
           python "$GITHUB_WORKSPACE/scripts/patch_v33.py"  # idempotency check
-          python "$GITHUB_WORKSPACE/scripts/patch_v34.py"  # idempotency check\n          python "$GITHUB_WORKSPACE/scripts/patch_v35.py"  # idempotency check
+          python "$GITHUB_WORKSPACE/scripts/patch_v34.py"  # idempotency check
+          python "$GITHUB_WORKSPACE/scripts/patch_v35.py"  # idempotency check
 
       - name: Verify expected v3.1 outputs
         shell: bash
@@ -121,6 +124,8 @@ jobs:
           test -s Audio/AdvancedDSPAnalysis.swift
           test -s Tests/AdvancedDSPAnalysisTests.swift
           test -s ShareExtension/Info.plist
+          grep -q "±1 semitone" UI/EQ/ParametricEQView.swift
+          grep -q "STEREO SPACE" UI/Common/DSPConsoleView.swift
           test -s Tests/StereoGraphicEQPresetTests.swift
           test -s Tests/ChannelMatrixTests.swift
           test "$(grep -cE '^- \[ \] \*\*[0-9]{3}\.' "$GITHUB_WORKSPACE/docs/AUDIO_SUITE_220_ROADMAP_TH.md")" -eq 220
