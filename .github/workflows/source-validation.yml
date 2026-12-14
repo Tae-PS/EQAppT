@@ -20,6 +20,7 @@ on:
       - "scripts/patch_v30.py"
       - "scripts/patch_v31.py"
       - "scripts/patch_v33.py"
+      - "scripts/patch_v34.py"
       - "scripts/patch_v32.py"
       - "modules/v3/**"
       - ".github/workflows/**"
@@ -59,6 +60,7 @@ jobs:
             scripts/patch_v30.py \
             scripts/patch_v31.py \
             scripts/patch_v33.py \
+            scripts/patch_v34.py \
             scripts/patch_v32.py
 
       - name: Validate Codemagic YAML syntax
@@ -102,26 +104,31 @@ jobs:
           python "$GITHUB_WORKSPACE/scripts/patch_v31.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v32.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v33.py"
+          python "$GITHUB_WORKSPACE/scripts/patch_v34.py"
           python "$GITHUB_WORKSPACE/scripts/patch_v28.py"  # idempotency check
           python "$GITHUB_WORKSPACE/scripts/patch_v29.py"  # idempotency check
           python "$GITHUB_WORKSPACE/scripts/patch_v30.py"  # idempotency check
           python "$GITHUB_WORKSPACE/scripts/patch_v31.py"  # idempotency check
           python "$GITHUB_WORKSPACE/scripts/patch_v32.py"  # idempotency check
           python "$GITHUB_WORKSPACE/scripts/patch_v33.py"  # idempotency check
+          python "$GITHUB_WORKSPACE/scripts/patch_v34.py"  # idempotency check
 
       - name: Verify expected v2.8 outputs
         shell: bash
         run: |
           set -Eeuo pipefail
           cd "$PROJECT_DIR"
-          grep -q 'CFBundleShortVersionString: "3.0"' project.yml
-          grep -q 'CFBundleVersion: "30"' project.yml
+          grep -q 'CFBundleShortVersionString: "3.1"' project.yml
+          grep -q 'CFBundleVersion: "31"' project.yml
           test -s Audio/AdvancedDSPToolkit.swift
           test -s Tests/AdvancedDSPToolkitTests.swift
+          test -s Audio/AdvancedDSPAnalysis.swift
+          test -s Tests/AdvancedDSPAnalysisTests.swift
+          test -s ShareExtension/Info.plist
           test -s Tests/StereoGraphicEQPresetTests.swift
           test -s Tests/ChannelMatrixTests.swift
           test "$(grep -cE '^- \[ \] \*\*[0-9]{3}\.' "$GITHUB_WORKSPACE/docs/AUDIO_SUITE_220_ROADMAP_TH.md")" -eq 220
-          echo "v3.0 metadata, advanced DSP toolkit, regression patches and 220-feature roadmap verified."
+          echo "v3.1 app/extension metadata, advanced DSP toolkit, regression patches and 220-feature roadmap verified."
 
       - name: Parse every Swift source file
         shell: bash
