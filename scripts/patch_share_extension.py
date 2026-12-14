@@ -165,6 +165,11 @@ s = s.replace(
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: EQApp
+        INFOPLIST_KEY_CFBundleShortVersionString: "2.8"
+        INFOPLIST_KEY_CFBundleVersion: "28"
+        MARKETING_VERSION: "2.8"
+        CURRENT_PROJECT_VERSION: "28"
         APPLICATION_EXTENSION_API_ONLY: YES
 ''')
 if "EQAppShareExtension:" not in s:
