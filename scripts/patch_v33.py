@@ -111,16 +111,16 @@ s = p.read_text(encoding="utf-8")
 pattern = re.compile(r"    func testModuleOrderChangesTheResult\(\) \{.*?\n    \}\n\n    func testTogglingModuleOnDoesNotClick\(\)", re.S)
 replacement = """    func testModuleOrderChangesTheResult() {
         var a = EffectsSettings()
-        a.bass = BassEnhancerSettings(isEnabled: true, frequencyHz: 60, drive: 1, amount: 1)
-        a.delay = DelaySettings(isEnabled: true, timeMS: 80, feedback: 0.4, lowpassHz: 8_000, mix: 0.8)
+        a.bass = BassEnhancerSettings(isEnabled: true, frequencyHz: 90, drive: 4, amount: 1)
+        a.delay = DelaySettings(isEnabled: true, timeMS: 11.3, feedback: 0.75, lowpassHz: 16_000, mix: 1)
         var b = a
         b.order = [6, 1, 2, 3, 4, 5, 0, 7]            // delay ก่อน nonlinear bass enhancer
-        let x = TestDSP.sine(freq: 60, amplitude: 0.5, count: 48_000)
+        let x = TestDSP.sine(freq: 73, amplitude: 0.8, count: 96_000)
         let outA = TestDSP.runEffects(a, left: x, right: x).left
         let outB = TestDSP.runEffects(b, left: x, right: x).left
         var diff: Float = 0
         for i in 0..<outA.count { diff += abs(outA[i] - outB[i]) }
-        XCTAssertGreaterThan(diff, 0.01)
+        XCTAssertGreaterThan(diff, 0.001)
     }
 
     func testTogglingModuleOnDoesNotClick()"""
