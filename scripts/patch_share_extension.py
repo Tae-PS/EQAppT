@@ -147,6 +147,8 @@ s = s.replace(
       path: ShareExtension/Info.plist
       properties:
         CFBundleDisplayName: EQApp
+        CFBundleShortVersionString: "2.8"
+        CFBundleVersion: "28"
         NSExtension:
           NSExtensionAttributes:
             NSExtensionActivationRule:
