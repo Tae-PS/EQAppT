@@ -1,6 +1,11 @@
 name: EQApp 3.1 Unsigned IPA Build
 
 on:
+  push:
+    branches:
+      - "feature/eqapp-next-3-1"
+    paths:
+      - "scripts/patch_v34.py"
   workflow_dispatch:
 
 concurrency:
@@ -148,7 +153,9 @@ jobs:
           test "$BUNDLE_ID" = "com.eqapp.player.taeiiz"
           test "$VERSION" = "3.1"
           test "$BUILD" = "31"
-          unzip -p "$IPA" Payload/EQApp.app/PlugIns/EQAppShareExtension.appex/Info.plist > "$RUNNER_TEMP/IPA-Extension-Info.plist"
+          EXT_PATH="$(find "$OUT/Payload/EQApp.app/PlugIns" -maxdepth 1 -type d -name "*.appex" -print -quit)"
+          test -n "$EXT_PATH" || { echo "::error::Share Extension was not embedded"; exit 1; }
+          unzip -p "$IPA" "Payload/EQApp.app/PlugIns/$(basename "$EXT_PATH")/Info.plist" > "$RUNNER_TEMP/IPA-Extension-Info.plist"
           EXT_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$RUNNER_TEMP/IPA-Extension-Info.plist")"
           EXT_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$RUNNER_TEMP/IPA-Extension-Info.plist")"
           EXT_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$RUNNER_TEMP/IPA-Extension-Info.plist")"
