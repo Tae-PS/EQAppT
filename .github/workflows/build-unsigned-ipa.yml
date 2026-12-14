@@ -5,7 +5,7 @@ on:
     branches:
       - "feature/eqapp-next-3-1"
     paths:
-      - "scripts/patch_v34.py"
+      - "scripts/patch_v34.py"\n      - "scripts/patch_v35.py"
   workflow_dispatch:
 
 concurrency:
