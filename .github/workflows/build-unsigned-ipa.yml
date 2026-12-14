@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/eqapp-audio-suite-200
+      - feature/eqapp-next-3-0
 
 concurrency:
   group: eqapp-unsigned-ipa-${{ github.ref }}
@@ -15,7 +16,7 @@ permissions:
 
 jobs:
   build-unsigned-ipa:
-    name: Build EQApp v2.8 unsigned IPA (manual)
+    name: Build EQApp v3.0 unsigned IPA (manual)
     runs-on: macos-15
     timeout-minutes: 90
     steps:
@@ -56,16 +57,18 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/patch_v26.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_share_extension.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_xcode_compat.py"
-          python3 "$GITHUB_WORKSPACE/scripts/patch_v28.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v30.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_v29.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_v30.py"
           python3 "$GITHUB_WORKSPACE/scripts/patch_v31.py"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_v32.py"
           grep -q 'teardownProbe(clearCapture: false)' Audio/Measurement/MeasurementEngine.swift
           grep -q 'defer { captureBuffers.removeAll(keepingCapacity: true) }' Audio/Measurement/MeasurementEngine.swift
-          grep -q 'CFBundleShortVersionString: "2.8"' project.yml
-          grep -q 'CFBundleVersion: "28"' project.yml
+          grep -q 'CFBundleShortVersionString: "3.0"' project.yml
+          grep -q 'CFBundleVersion: "30"' project.yml
           test -s Tests/StereoGraphicEQPresetTests.swift
           test -s Tests/ChannelMatrixTests.swift
+          test -s Tests/AdvancedDSPToolkitTests.swift
 
       - name: Generate Xcode project
         shell: bash
@@ -126,26 +129,26 @@ jobs:
           rm -rf "$OUT"
           mkdir -p "$OUT/Payload"
           ditto "$APP_PATH" "$OUT/Payload/EQApp.app"
-          (cd "$OUT" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/EQApp-v2.8-unsigned.ipa" Payload)
-          test -s "$GITHUB_WORKSPACE/EQApp-v2.8-unsigned.ipa"
-          unzip -tq "$GITHUB_WORKSPACE/EQApp-v2.8-unsigned.ipa"
-          unzip -p "$GITHUB_WORKSPACE/EQApp-v2.8-unsigned.ipa" Payload/EQApp.app/Info.plist > "$RUNNER_TEMP/IPA-Info.plist"
+          (cd "$OUT" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/EQApp-v3.0-unsigned.ipa" Payload)
+          test -s "$GITHUB_WORKSPACE/EQApp-v3.0-unsigned.ipa"
+          unzip -tq "$GITHUB_WORKSPACE/EQApp-v3.0-unsigned.ipa"
+          unzip -p "$GITHUB_WORKSPACE/EQApp-v3.0-unsigned.ipa" Payload/EQApp.app/Info.plist > "$RUNNER_TEMP/IPA-Info.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$RUNNER_TEMP/IPA-Info.plist")" = "com.eqapp.player.taeiiz"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$RUNNER_TEMP/IPA-Info.plist")" = "2.8"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$RUNNER_TEMP/IPA-Info.plist")" = "28"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$RUNNER_TEMP/IPA-Info.plist")" = "3.0"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$RUNNER_TEMP/IPA-Info.plist")" = "30"
           EXT_PATH="$(find "$OUT/Payload/EQApp.app/PlugIns" -maxdepth 1 -type d -name '*.appex' -print -quit)"
           test -n "$EXT_PATH" || { echo "::error::Share Extension was not embedded in EQApp.app"; exit 1; }
           EXT_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$EXT_PATH/Info.plist")"
           test "$EXT_BUNDLE_ID" = "com.eqapp.player.taeiiz.ShareExtension"
           echo "Embedded extension: $EXT_BUNDLE_ID"
-          unzip -Z1 "$GITHUB_WORKSPACE/EQApp-v2.8-unsigned.ipa" | grep -q '^Payload/EQApp.app/Info.plist$'
+          unzip -Z1 "$GITHUB_WORKSPACE/EQApp-v3.0-unsigned.ipa" | grep -q '^Payload/EQApp.app/Info.plist$'
 
       - name: Upload unsigned IPA and build log
         uses: actions/upload-artifact@v4
         with:
-          name: EQApp-v2.8-unsigned-IPA-manual
+          name: EQApp-v3.0-unsigned-IPA-manual
           path: |
-            EQApp-v2.8-unsigned.ipa
+            EQApp-v3.0-unsigned.ipa
             ${{ runner.temp }}/eqapp-xcodebuild.log
             ${{ runner.temp }}/eqapp-xctest.log
             ${{ runner.temp }}/EQAppTests.xcresult
