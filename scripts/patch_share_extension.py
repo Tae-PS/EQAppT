@@ -17,6 +17,8 @@ Path("ShareExtension/Info.plist").write_text("""<?xml version="1.0" encoding="UT
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleDisplayName</key><string>EQApp</string>
+<key>CFBundleShortVersionString</key><string>3.0</string>
+<key>CFBundleVersion</key><string>30</string>
 <key>NSExtension</key><dict>
   <key>NSExtensionAttributes</key><dict>
     <key>NSExtensionActivationRule</key><dict>
@@ -145,12 +147,30 @@ s = s.replace(
       - ShareExtension
     info:
       path: ShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: EQApp
+        CFBundleShortVersionString: "3.0"
+        CFBundleVersion: "30"
+        NSExtension:
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eqapp.player.taeiiz.ShareExtension
         CODE_SIGN_ENTITLEMENTS: ShareExtension/ShareExtension.entitlements
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: EQApp
+        INFOPLIST_KEY_CFBundleShortVersionString: "3.0"
+        INFOPLIST_KEY_CFBundleVersion: "30"
+        MARKETING_VERSION: "3.0"
+        CURRENT_PROJECT_VERSION: "30"
+        APPLICATION_EXTENSION_API_ONLY: YES
 ''')
 if "EQAppShareExtension:" not in s:
     raise SystemExit("Could not add Share Extension target to project.yml")
@@ -242,6 +262,17 @@ library.write_text(s)
 # Keep the Library toolbar switch exhaustive for the new Downloads section.
 s = library.read_text()
 s = s.replace("            case .online, .youtube:\\n                EmptyView()", "            case .online, .youtube, .downloads:\\n                EmptyView()", 1)
+# The packaged LibraryView can differ slightly from source-review indentation.
+# Guarantee the toolbar switch handles the Downloads enum case before Xcode compiles.
+if "case .online, .youtube, .downloads:" not in s:
+    lines = s.splitlines()
+    for index, line in enumerate(lines):
+        if "case .online, .youtube:" in line and index + 1 < len(lines) and "EmptyView()" in lines[index + 1]:
+            lines[index] = line.replace("case .online, .youtube:", "case .online, .youtube, .downloads:")
+            break
+    else:
+        raise SystemExit("LibraryView toolbar switch is missing Downloads case and could not be patched")
+    s = "\n".join(lines) + "\n"
 library.write_text(s)
 
 # Download screen accepts the shared URL and downloads authorized direct audio files.
