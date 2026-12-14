@@ -172,3 +172,4 @@ elif "GRAPHIC EQ\", detail: \"10-band response" not in console:
     raise SystemExit("Could not locate mixer master-control insertion point")
 console_path.write_text(console, encoding="utf-8")
 print("EQApp DSP UI patch v3.5 applied: PEQ fine-step controls, fixed-grid navigation, four mixer module graphs and corrected SPACE routing.")
+# CI trigger: rebuild unsigned UI IPA on hosted macOS runner.
