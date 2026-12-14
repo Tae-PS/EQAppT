@@ -2,10 +2,6 @@ name: EQApp Manual Unsigned IPA Build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/eqapp-audio-suite-200
-      - feature/eqapp-next-3-0
 
 concurrency:
   group: eqapp-unsigned-ipa-${{ github.ref }}
