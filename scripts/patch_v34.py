@@ -7,7 +7,7 @@ if not project.is_file():
 text = project.read_text(encoding="utf-8")
 
 def replace_all_scalars(source, key, value):
-    pattern = re.compile(rf"(?m)^(\\s*{re.escape(key)}:\\s*)[^\\n#]+")
+    pattern = re.compile(rf"(?m)^(\s*{re.escape(key)}:\s*)[^\n#]+")
     updated, count = pattern.subn(lambda m: m.group(1) + value, source)
     if count < 1:
         raise SystemExit(f"Could not update {key} in project.yml")
@@ -46,7 +46,7 @@ for key, expected in [
     ("CFBundleShortVersionString", '"3.1"'),
     ("CFBundleVersion", '"31"'),
 ]:
-    values = re.findall(rf"(?m)^\\s*{re.escape(key)}:\\s*([^\\n#]+)", text)
+    values = re.findall(rf"(?m)^\s*{re.escape(key)}:\s*([^\n#]+)", text)
     if not values or any(value.strip() != expected for value in values):
         raise SystemExit(f"Inconsistent {key} values: {values}")
 
