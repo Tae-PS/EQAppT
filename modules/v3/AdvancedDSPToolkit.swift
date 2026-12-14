@@ -77,8 +77,8 @@ enum AdvancedDSPToolkit {
     static func swapChannels(left: [Float], right: [Float]) -> (left: [Float], right: [Float]) { (right, left) }
     static func invertPolarity(_ x: [Float]) -> [Float] { x.map { -$0 } }
     static func balance(left: [Float], right: [Float], value: Float) -> (left: [Float], right: [Float]) {
-        let p = clamp(value, -1, 1)
-        return (applyGain(left, db: p > 0 ? -120 : 0), applyGain(right, db: p < 0 ? -120 : 0))
+        let gains = panGains(clamp(value, -1, 1))
+        return (left.map { clamp($0 * gains.left, -8, 8) }, right.map { clamp($0 * gains.right, -8, 8) })
     }
     static func stereoWidth(left: [Float], right: [Float], percent: Float) -> (left: [Float], right: [Float]) {
         let n = min(left.count, right.count), w = clamp(percent, 0, 200) / 100
@@ -174,7 +174,7 @@ enum AdvancedDSPToolkit {
         let levels = Float((1 << (bits - 1)) - 1)
         return x.map { (clamp($0, -1, 1) * levels).rounded() / levels }
     }
-    static func dither(_ x: [Float], bitDepth: Int, seed: UInt64 = 0xEQ_AA_2026) -> [Float] {
+    static func dither(_ x: [Float], bitDepth: Int, seed: UInt64 = 0xECAA2026) -> [Float] {
         let bits = min(max(bitDepth, 2), 24), levels = Float((1 << (bits - 1)) - 1)
         var state = seed
         func random() -> Float {
