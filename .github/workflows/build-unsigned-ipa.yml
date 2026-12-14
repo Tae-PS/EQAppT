@@ -7,11 +7,8 @@ on:
     paths:
       - "scripts/patch_v34.py"
       - "scripts/patch_v35.py"
+      - ".github/workflows/build-unsigned-ipa.yml"
   workflow_dispatch:
-
-concurrency:
-  group: eqapp-3-1-unsigned-ipa
-  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -20,7 +17,7 @@ jobs:
   build-unsigned-ipa:
     name: Build EQApp v3.1 unsigned IPA
     runs-on: macos-15
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
