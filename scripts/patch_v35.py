@@ -139,6 +139,10 @@ new_picker = """    private var sectionPicker: some View {
         default: return "point.3.connected.trianglepath.dotted"
         }
     }"""
+if old_picker not in console:
+    print("DSPConsoleView archive source preview (first 12000 chars):")
+    print(console[:12000])
+    raise SystemExit("DSPConsoleView section-picker source differs from the review snapshot; inspect preview before applying mixer UI changes")
 console = replace_once(console, old_picker, new_picker, "Fixed DSP section grid")
 
 # Correct the former duplicate DSP quick-toggle (it controlled Graphic EQ a second time).
