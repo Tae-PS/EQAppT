@@ -17,6 +17,8 @@ Path("ShareExtension/Info.plist").write_text("""<?xml version="1.0" encoding="UT
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleDisplayName</key><string>EQApp</string>
+<key>CFBundleShortVersionString</key><string>2.8</string>
+<key>CFBundleVersion</key><string>28</string>
 <key>NSExtension</key><dict>
   <key>NSExtensionAttributes</key><dict>
     <key>NSExtensionActivationRule</key><dict>
