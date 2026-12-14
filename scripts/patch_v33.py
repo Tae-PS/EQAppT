@@ -97,7 +97,7 @@ new = """        let allFiles = decoded.files ?? []
             let source = file.original?.value.flatMap { originals[$0] }
             guard let url = downloadURL(identifier: identifier, fileName: file.name) else { return nil }
             let fallback = ((file.name as NSString).lastPathComponent as NSString).deletingPathExtension
-            return Track(title: file.title?.value ?? source?.title?.value ?? fallback,
+            return Track(title: source?.title?.value ?? file.title?.value ?? fallback,
                          artist: creator,
                          duration: parseLength(file.length?.value ?? source?.length?.value),"""
 if new not in s:
