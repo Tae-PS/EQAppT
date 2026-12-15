@@ -116,6 +116,13 @@ workflows:
     name: EQApp 3.2 UI Redesign - Unsigned IPA
     max_build_duration: 180
     instance_type: mac_mini_m2
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: 'feature/eqapp-next-3-2'
+          include: true
+          source: true
     environment:
       xcode: latest
     scripts:
@@ -149,15 +156,15 @@ workflows:
           python3 "$CM_BUILD_DIR/scripts/patch_v28.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v29.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v30.py"
-          python3 "$CM_BUILD_DIR/scripts/patch_v32.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_v31.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v32.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v33.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v34.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v35.py"
-          python3 "$CM_BUILD_DIR/scripts/patch_v36.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v32.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v33.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v34.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_v36.py"
           grep -q 'CFBundleShortVersionString: "3.2"' project.yml
           grep -q 'CFBundleVersion: "32"' project.yml
           grep -q 'teardownProbe(clearCapture: false)' Audio/Measurement/MeasurementEngine.swift
