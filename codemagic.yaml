@@ -113,7 +113,7 @@ workflows:
       - /tmp/xcodebuild_logs/*.log
       - $CM_BUILD_DIR/DerivedData-Unsigned/Build/Products/Release-iphoneos/EQApp.app
   eqapp-ui-redesign-unsigned-ipa:
-    name: EQApp 3.1 UI Redesign - Unsigned IPA
+    name: EQApp 3.2 UI Redesign - Unsigned IPA
     max_build_duration: 180
     instance_type: mac_mini_m2
     environment:
@@ -125,7 +125,7 @@ workflows:
           ARCHIVE="$CM_BUILD_DIR/EQApp-iOS-complete.zip"
           test -s "$ARCHIVE"
           unzip -tq "$ARCHIVE"
-          SOURCE_ROOT="$CM_BUILD_DIR/.eqapp-3.1-source"
+          SOURCE_ROOT="$CM_BUILD_DIR/.eqapp-3.2-source"
           rm -rf "$SOURCE_ROOT"
           mkdir -p "$SOURCE_ROOT"
           unzip -q "$ARCHIVE" -d "$SOURCE_ROOT"
@@ -135,7 +135,7 @@ workflows:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$CM_ENV"
           echo "Prepared source at $PROJECT_DIR"
 
-      - name: Apply EQApp 3.1 and UI redesign patches
+      - name: Apply EQApp 3.2 and UI redesign patches
         script: |
           set -euo pipefail
           cd "$PROJECT_DIR"
@@ -149,16 +149,17 @@ workflows:
           python3 "$CM_BUILD_DIR/scripts/patch_v28.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v29.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v30.py"
-          python3 "$CM_BUILD_DIR/scripts/patch_v31.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_v32.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v32.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v33.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v34.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v35.py"
+          python3 "$CM_BUILD_DIR/scripts/patch_v36.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v32.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v33.py"
           python3 "$CM_BUILD_DIR/scripts/patch_v34.py"
-          grep -q 'CFBundleShortVersionString: "3.1"' project.yml
-          grep -q 'CFBundleVersion: "31"' project.yml
+          grep -q 'CFBundleShortVersionString: "3.2"' project.yml
+          grep -q 'CFBundleVersion: "32"' project.yml
           grep -q 'teardownProbe(clearCapture: false)' Audio/Measurement/MeasurementEngine.swift
           grep -q 'defer { captureBuffers.removeAll(keepingCapacity: true) }' Audio/Measurement/MeasurementEngine.swift
           test -s Audio/AdvancedDSPToolkit.swift
@@ -189,12 +190,12 @@ workflows:
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            -derivedDataPath "$CM_BUILD_DIR/DerivedData-Unsigned-3.1" \
+            -derivedDataPath "$CM_BUILD_DIR/DerivedData-Unsigned-3.2" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY='' \
-            build 2>&1 | tee "$CM_BUILD_DIR/eqapp-3.1-xcodebuild.log"
-          APP_PATH="$CM_BUILD_DIR/DerivedData-Unsigned-3.1/Build/Products/Release-iphoneos/EQApp.app"
+            build 2>&1 | tee "$CM_BUILD_DIR/eqapp-3.2-xcodebuild.log"
+          APP_PATH="$CM_BUILD_DIR/DerivedData-Unsigned-3.2/Build/Products/Release-iphoneos/EQApp.app"
           test -d "$APP_PATH" || { echo "EQApp.app was not produced"; exit 1; }
           test -s "$APP_PATH/Info.plist"
           APP_EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")"
@@ -205,12 +206,12 @@ workflows:
       - name: Package and verify unsigned IPA
         script: |
           set -euo pipefail
-          OUT="$CM_BUILD_DIR/eqapp-3.1-output"
-          rm -rf "$OUT" "$CM_BUILD_DIR/EQApp-v3.1-unsigned.ipa"
+          OUT="$CM_BUILD_DIR/eqapp-3.2-output"
+          rm -rf "$OUT" "$CM_BUILD_DIR/EQApp-v3.2-unsigned.ipa"
           mkdir -p "$OUT/Payload"
           ditto "$APP_PATH" "$OUT/Payload/EQApp.app"
-          (cd "$OUT" && /usr/bin/zip -qry "$CM_BUILD_DIR/EQApp-v3.1-unsigned.ipa" Payload)
-          IPA="$CM_BUILD_DIR/EQApp-v3.1-unsigned.ipa"
+          (cd "$OUT" && /usr/bin/zip -qry "$CM_BUILD_DIR/EQApp-v3.2-unsigned.ipa" Payload)
+          IPA="$CM_BUILD_DIR/EQApp-v3.2-unsigned.ipa"
           test -s "$IPA"
           unzip -tq "$IPA"
           unzip -p "$IPA" Payload/EQApp.app/Info.plist > "$CM_BUILD_DIR/IPA-App-Info.plist"
@@ -218,8 +219,8 @@ workflows:
           VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$CM_BUILD_DIR/IPA-App-Info.plist")"
           BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$CM_BUILD_DIR/IPA-App-Info.plist")"
           test "$BUNDLE_ID" = "com.eqapp.player.taeiiz"
-          test "$VERSION" = "3.1"
-          test "$BUILD" = "31"
+          test "$VERSION" = "3.2"
+          test "$BUILD" = "32"
           EXT_PATH="$(find "$OUT/Payload/EQApp.app/PlugIns" -maxdepth 1 -type d -name '*.appex' -print -quit)"
           test -n "$EXT_PATH" || { echo "Share Extension missing"; exit 1; }
           EXT_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$EXT_PATH/Info.plist")"
@@ -227,9 +228,9 @@ workflows:
           echo "Verified unsigned IPA: $BUNDLE_ID $VERSION ($BUILD); extension $EXT_ID"
 
     artifacts:
-      - $CM_BUILD_DIR/EQApp-v3.1-unsigned.ipa
-      - $CM_BUILD_DIR/eqapp-3.1-xcodebuild.log
-      - $CM_BUILD_DIR/DerivedData-Unsigned-3.1/Build/Products/Release-iphoneos/EQApp.app
+      - $CM_BUILD_DIR/EQApp-v3.2-unsigned.ipa
+      - $CM_BUILD_DIR/eqapp-3.2-xcodebuild.log
+      - $CM_BUILD_DIR/DerivedData-Unsigned-3.2/Build/Products/Release-iphoneos/EQApp.app
   eqapp-simulator-tests:
     name: EQApp - iOS Simulator Tests (No Signing)
     max_build_duration: 120
