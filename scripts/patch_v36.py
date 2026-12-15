@@ -7,7 +7,7 @@ if not project.is_file():
 text = project.read_text(encoding="utf-8")
 
 def set_values(source, key, value):
-    pattern = re.compile(rf"(?m)^(\\s*{re.escape(key)}:\\s*)[^\\n#]+")
+    pattern = re.compile(rf"(?m)^(\s*{re.escape(key)}:\s*)[^\n#]+")
     updated, count = pattern.subn(lambda m: m.group(1) + value, source)
     if count < 1:
         raise SystemExit(f"Could not update {key}")
@@ -34,7 +34,7 @@ for key, expected in [
     ("CFBundleShortVersionString", '"3.2"'),
     ("CFBundleVersion", '"32"'),
 ]:
-    values = re.findall(rf"(?m)^\\s*{re.escape(key)}:\\s*([^\\n#]+)", text)
+    values = re.findall(rf"(?m)^\s*{re.escape(key)}:\s*([^\n#]+)", text)
     if not values or any(v.strip() != expected for v in values):
         raise SystemExit(f"Inconsistent {key}: {values}")
 
