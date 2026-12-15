@@ -39,3 +39,5 @@ for key, expected in [
         raise SystemExit(f"Inconsistent {key}: {values}")
 
 print("EQApp version metadata verified: 3.2 (32), including Share Extension")
+
+# Trigger EQApp 3.2 unsigned IPA build after version metadata preparation.
